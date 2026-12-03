@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>My Investment Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Investment Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f5f9;--panel:#fff;--p2:#eef2f8;--line:#d9e0ec;--text:#18212f;--muted:#5d6b80;--blue:#2f73d6;--green:#14966b;--red:#cf4543;--gold:#9a6b0c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090d15;--panel:#101826;--p2:#162033;--line:#263244;--text:#e8edf6;--muted:#8996aa;--blue:#4a91ef;--green:#31b88b;--red:#e0605e;--gold:#d6a64c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#090d15;--panel:#101826;--p2:#162033;--line:#263244;--text:#e8edf6;--muted:#8996aa;--blue:#4a91ef;--green:#31b88b;--red:#e0605e;--gold:#d6a64c;color-scheme:dark}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Sukhumvit Set","Thonburi",-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+h1,h2,h3,p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side b{padding:6px 10px 14px;font-size:17px}
+.nav{border:0;background:none;color:var(--muted);text-align:left;padding:11px 12px;border-radius:10px;min-height:44px}
+.nav.on{background:var(--p2);color:var(--text);box-shadow:inset 3px 0 0 var(--blue)}
+.main{padding:20px 22px 40px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top h1{font-size:26px}.sub{color:var(--muted);font-size:13px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}.hero h2{font-size:38px;color:var(--green)}.hero h2.neg{color:var(--red)}
+.mets{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.met{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.met span{display:block;color:var(--muted);font-size:13px}.met strong{font-size:21px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.panel p,.hint{color:var(--muted);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pri,.sec{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--blue);justify-content:center}
+.pri{background:var(--blue);color:#fff}.sec{background:none;color:var(--blue)}.pri:disabled{opacity:.6}
+.ib{min-width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--p2)}.ib.d{color:var(--red)}
+.tp{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tp>input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 14px;min-height:44px;outline:0}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;font-size:14px}th{color:var(--muted);font-weight:500}
+.empty{color:var(--muted);text-align:center;padding:26px;border:1px dashed var(--line);border-radius:10px}
+.warn{background:rgba(214,166,76,.14);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:12px 14px;font-size:14px}
+.card{background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.card p{white-space:pre-wrap;color:var(--text)}
+input,select,textarea{background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:110px;width:100%}
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:20;overflow-y:auto}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(640px,100%);padding:20px;display:flex;flex-direction:column;gap:14px;max-height:100%;overflow-y:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}.grid input,.grid select{width:100%}.wide{grid-column:1/-1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--p2);border:1px solid var(--blue);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw}
+.chart{overflow-x:auto}.chart svg{width:100%;min-width:520px;height:auto}
+.i{flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body{background:radial-gradient(900px 420px at 90% -8%,color-mix(in srgb,var(--blue) 15%,transparent),transparent),radial-gradient(700px 360px at -5% 105%,color-mix(in srgb,var(--green) 10%,transparent),transparent),var(--bg);background-attachment:fixed}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 16px}.brand small{display:block;color:var(--muted);font-size:12px}.brand b{padding:0;font-size:16px}
+.mk{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--blue),var(--green))}
+.nav{display:flex;align-items:center;gap:11px}.nav:hover{background:var(--p2);color:var(--text)}.nav.on .i{color:var(--blue)}
+.loc{margin-top:auto;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;padding:10px 8px 0}
+.row2{display:flex;gap:12px;align-items:center}
+.ch{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--blue) 10%,var(--panel)))}
+.hero::after{content:"";position:absolute;right:-70px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(var(--blue),transparent 70%);opacity:.2}
+.hero>*{position:relative}.hero>svg{position:absolute;right:24px;bottom:16px;color:var(--green);opacity:.14}
+.met{display:flex;gap:12px;align-items:center}
+.panel,.met,.tp{box-shadow:0 10px 28px -16px rgba(0,0,0,.35)}
+.bd{display:inline-block;padding:2px 11px;border-radius:999px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.pos{color:var(--green)}.neg{color:var(--red)}td{font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--p2)}
+.ib{display:inline-grid;place-items:center}.ib:hover{border-color:var(--blue)}.ib.d:hover{border-color:var(--red)}
+.sb{display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--muted)}.sb input{flex:1;border:0;background:none;outline:0}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+:root{--blue:#3b82f6;--green:#059669;--red:#e11d48}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--blue:#3b82f6;--green:#7fdcb8;--red:#f09ab0}}
+:root[data-theme="dark"]{--blue:#3b82f6;--green:#7fdcb8;--red:#f09ab0}
+.nav{color:color-mix(in srgb,var(--text) 60%,transparent);transition:color .2s,background .2s}.nav:hover{color:color-mix(in srgb,var(--text) 90%,transparent)}.nav.on,.nav.on:hover,.nav.on .i{color:var(--text)}
+.ib,.pri,.sec{transition:color .2s,background .2s,border-color .2s,opacity .2s}
+.bd{display:inline-flex;align-items:center;gap:5px}
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;right:calc(100% + 8px);top:50%;transform:translate(4px,-50%);padding:4px 10px;border-radius:8px;font-size:12px;white-space:nowrap;color:var(--text);background:color-mix(in srgb,var(--panel) 55%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--text) 18%,transparent);box-shadow:0 8px 24px -8px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1;transform:translate(0,-50%)}
+html:root:not([data-z]){--bg:#0c0d10;--panel:rgba(255,255,255,.07);--p2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--text:#fff;--muted:rgba(255,255,255,.6);--blue:#3b82f6;--green:#7fdcb8;--red:#f09ab0;--gold:#f2c56b;color-scheme:dark}
+body{font-family:"Outfit","Noto Sans Thai","Sukhumvit Set","Thonburi",sans-serif;background:radial-gradient(1100px 700px at 15% 8%,#3d4047 0,transparent 60%),radial-gradient(900px 600px at 92% 92%,#2d3036 0,transparent 55%),radial-gradient(420px 260px at 62% 18%,rgba(120,124,132,.35) 0,transparent 70%),#0c0d10;background-attachment:fixed}
+.app{display:flex;gap:18px;padding:20px;min-height:100vh;align-items:flex-start}
+.side{position:sticky;top:20px;z-index:10;width:68px;height:auto;max-height:calc(100vh - 40px);flex:none;align-items:center;gap:6px;padding:14px 10px;overflow:visible;border:1px solid rgba(255,255,255,.1);border-radius:34px;background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px -20px rgba(0,0,0,.7)}
+.brand{padding:2px 0 10px}.brand>div:last-child,.nav span,.loc{display:none}.mk{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.nav{width:46px;height:46px;min-height:46px;padding:0;justify-content:center;border-radius:50%}.nav.on{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.nav[data-tip]::after{right:auto;left:calc(100% + 14px);transform:translate(-4px,-50%)}.nav[data-tip]:hover::after{transform:translate(0,-50%)}
+.main{flex:1;min-width:0;min-height:calc(100vh - 40px);padding:26px;border-radius:28px;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(40px) saturate(1.2);backdrop-filter:blur(40px) saturate(1.2);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px -30px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.panel,.met,.tp,.card,.gc{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px -18px rgba(0,0,0,.6);transition:background .2s,transform .2s,border-color .2s}
+.card{background:rgba(255,255,255,.06);box-shadow:none}
+.panel:hover,.met:hover,.gc:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);transform:translateY(-5px)}
+.ch,.ch2{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.pri{background:#fff;color:#111;border-color:#fff;border-radius:999px}.pri:hover{opacity:.88}.sec{border-radius:999px;border-color:rgba(255,255,255,.25);color:#fff}
+input,select,textarea,.ib{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);border-radius:14px}
+.bk{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.mod,.toast{background:rgba(28,30,36,.72);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-color:rgba(255,255,255,.14)}.mod{border-radius:24px}
+.top h1{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.hero2{grid-column:span 5}.ringc{grid-column:span 3}.kgrid{grid-column:span 4;display:grid;grid-template-columns:1fr 1fr;gap:12px}.barsc{grid-column:span 8}.actc{grid-column:span 4}
+.gc{padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}.kp{padding:14px;gap:6px}.kp span{color:var(--muted);font-size:13px}.kp b{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.big{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1}.big.neg{color:var(--red)}
+.pill2{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px}.up{background:rgba(52,211,153,.16);color:#7fdcb8}.dn{background:rgba(251,113,133,.16);color:#f09ab0}
+.sp{width:100%;height:auto}.sp .ln{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;animation:draw 1.2s .3s ease-out both}.sp .ar{fill:rgba(255,255,255,.08);animation:fade 1s .8s both}
+.ringw{position:relative;width:132px;height:132px;margin:auto}.ringw svg{width:100%;height:100%;transform:rotate(-90deg)}.tk{fill:none;stroke:rgba(255,255,255,.25);stroke-width:4}.tr{fill:none;stroke:rgba(255,255,255,.1);stroke-width:8}.rg{fill:none;stroke:var(--blue);stroke-width:8;stroke-linecap:round;animation:ring 1.2s .2s ease-out both}.rc{position:absolute;inset:0;display:grid;place-items:center}.rc .big{font-size:24px}
+.bars{display:flex;gap:8px;align-items:flex-end;height:220px;padding-top:30px}.bar{flex:1;height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:0;background:none;border:0}
+.bar i{display:block;width:100%;max-width:34px;height:var(--h);border-radius:10px;background:rgba(255,255,255,.22);transform-origin:bottom;animation:grow .7s var(--d) ease-out both;transition:background .2s}.bar:hover i{background:rgba(255,255,255,.4)}.bar.ng i{background:rgba(251,113,133,.45)}.bar.sel i{background:var(--blue)}.bar em{font-style:normal;font-size:11px;color:var(--muted)}
+.bar.sel::before{content:attr(data-v);position:absolute;top:-4px;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:8px;font-size:12px;white-space:nowrap;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.al{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.al li{display:flex;align-items:center;gap:10px}.al div{flex:1;min-width:0}.al small,.al time{display:block;color:var(--muted);font-size:12px}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes rise{from{opacity:0;transform:translateY(12px);filter:blur(8px)}}@keyframes fade{from{opacity:0}}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes ring{from{stroke-dasharray:0 100}}@keyframes grow{from{transform:scaleY(0)}}
+body:not([data-still]) .gc{animation:pop .5s var(--d,0s) cubic-bezier(.2,.8,.2,1) both}
+body:not([data-still]) .main>*:not(.bento){animation:rise .55s var(--d,0s) ease-out both}
+.main.out>*{opacity:0;transition:opacity .18s}
+@media(max-width:900px){.app{flex-direction:column;padding:12px 12px 96px}.side{position:fixed;top:auto;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:none;flex-direction:row;justify-content:flex-start;overflow-x:auto;border-radius:30px;padding:8px}.nav{flex:none;min-width:46px;flex-direction:row;padding:0}.brand{display:none}.main{width:100%;padding:16px;border-radius:24px}.bento{grid-template-columns:1fr}.bento>*{grid-column:auto!important}.nav[data-tip]::after{display:none}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+@media(max-width:900px){.brand,.loc{display:none}.nav{flex-direction:column;gap:4px;font-size:12px;min-width:76px;padding:8px 10px}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;overflow-x:auto;align-items:center}.side b{display:none}.nav{white-space:nowrap}.nav.on{box-shadow:inset 0 -3px 0 var(--blue)}.main{padding:14px 14px 40px}.hero h2{font-size:30px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+
+.cg{display:block;width:100%;height:auto}.cg .m{cursor:pointer;outline:0}
+.cg .hl{fill:rgba(255,255,255,.07);opacity:0;transition:opacity .2s}.cg .m:hover .hl{opacity:.55}.cg .m.sel .hl{opacity:1}
+.cg .b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .95s var(--d) cubic-bezier(.34,1.56,.64,1) backwards;transition:filter .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.cg .b.n{transform-origin:50% 0}
+.cg .m:hover .b,.cg .m.sel .b{filter:brightness(1.12) saturate(1.1);transform:scaleX(1.14)}
+.cg text{font-family:inherit}.cg .vl{animation:fade .6s var(--d) both}
+.cdet{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;min-height:28px}
+.dt,.lg{display:inline-flex;align-items:center;gap:6px}.lg{font-size:13px;color:var(--muted)}
+.dt i,.lg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.seg button{border:0;background:none;color:var(--muted);min-height:40px;padding:0 16px;border-radius:999px;transition:background .2s,color .2s}
+.seg button.on{background:rgba(255,255,255,.18);color:#fff}
+.dl{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.hd{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;max-height:360px;overflow-y:auto}
+.hd li{display:flex;align-items:center;gap:10px}.hd .tx{flex:1;min-width:0}
+.hd .tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd small{display:block;color:var(--muted);font-size:12px}.hd .rt{flex:none;text-align:right}.hd .rt b{display:block}
+.hd small.pos{color:var(--green)}.hd small.neg{color:var(--red)}.tkr{font-size:10px;font-weight:600}
+.ip{display:flex;flex-direction:column;gap:8px}.thumbs{display:flex;gap:10px;flex-wrap:wrap}
+.th{position:relative;width:84px;height:84px}.th img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.14)}
+.th .ib{position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;border-radius:50%;background:rgba(28,30,36,.92)}
+.sec.sm{min-height:34px;padding:0 12px;font-size:13px}
+.gal{width:min(900px,100%)}.gal img{width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.12)}
+.hd li.sw{display:block;overflow:hidden;border-radius:14px}
+.swi{display:flex;transition:transform .28s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.swc{flex:none;width:100%;display:flex;align-items:center;gap:10px;user-select:none;-webkit-user-select:none;border-radius:14px}
+.swc:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.swa{flex:none;width:112px;display:flex;align-items:center;justify-content:center}
+.sw.open .swi{transform:translateX(-112px)}
+.hd.hdw{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;max-height:none;overflow:visible}
+.hdw .swc{padding:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.mod.sheet{width:min(420px,100%)}
+.sec:disabled{opacity:.4;cursor:not-allowed}
+.sec.dg{border-color:var(--red);color:var(--red)}
+.ch,.ch2{background:color-mix(in srgb,var(--c,#fff) 22%,transparent);color:var(--c,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 18px -6px var(--c,transparent)}
+.nav .i,.nav.on .i{color:var(--c)}
+.nav.on,.nav.on:hover{background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 20px -6px var(--c)}
+.nav:hover{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.pri{background:linear-gradient(135deg,#8fb4f5,#a99cf0);color:#fff;border-color:transparent}
+.seg button.on{background:linear-gradient(135deg,#8fb4f5,#a99cf0);color:#fff}
+.gc.kp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 24%,transparent),rgba(255,255,255,.04));border-color:color-mix(in srgb,var(--c) 38%,transparent)}
+.kp b{color:color-mix(in srgb,var(--c) 55%,#fff)}
+.hero2.hup{background:linear-gradient(150deg,rgba(16,185,129,.28),rgba(59,130,246,.14) 70%,rgba(255,255,255,.04));border-color:rgba(52,211,153,.4)}
+.hero2.hdn{background:linear-gradient(150deg,rgba(244,63,94,.28),rgba(168,85,247,.14) 70%,rgba(255,255,255,.04));border-color:rgba(251,113,133,.4)}
+.hero2 .big:not(.neg){color:#6ee7b7}.hero2 .big.neg{color:#fda4af}
+.hup .sp .ln{stroke:#7fdcb8}.hup .sp .ar{fill:rgba(52,211,153,.16)}.hdn .sp .ln{stroke:#f09ab0}.hdn .sp .ar{fill:rgba(251,113,133,.16)}
+.ringc{background:linear-gradient(150deg,rgba(56,189,248,.2),rgba(167,139,250,.16) 70%,rgba(255,255,255,.04));border-color:rgba(125,160,250,.4)}
+.ringw .rg{stroke:url(#rgd)}
+.barsc{background:linear-gradient(160deg,rgba(96,165,250,.18),rgba(251,191,36,.07) 70%,rgba(255,255,255,.04));border-color:rgba(96,165,250,.32)}
+.actc{background:linear-gradient(160deg,rgba(167,139,250,.2),rgba(244,114,182,.08) 70%,rgba(255,255,255,.04));border-color:rgba(167,139,250,.34)}
+.mets .met:nth-child(4n+1){background:linear-gradient(150deg,rgba(96,165,250,.2),rgba(255,255,255,.04))}
+.mets .met:nth-child(4n+2){background:linear-gradient(150deg,rgba(52,211,153,.2),rgba(255,255,255,.04))}
+.mets .met:nth-child(4n+3){background:linear-gradient(150deg,rgba(251,191,36,.18),rgba(255,255,255,.04))}
+.mets .met:nth-child(4n){background:linear-gradient(150deg,rgba(244,114,182,.2),rgba(255,255,255,.04))}
+.tp,.panel{border-top:2px solid rgba(167,139,250,.45)}
+.go{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.go:focus-visible{outline:2px solid #8fb4f5;outline-offset:2px}
+/* ===== v6 ===== */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior-x:none}
+input,select,textarea{font-size:16px}
+.lcw{position:relative}
+.lcs{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:block;overflow:visible}
+.lcs text{fill:rgba(255,255,255,.62);font-size:10px;font-family:inherit}
+.lcs .gl{stroke:rgba(255,255,255,.1);stroke-width:1}
+.lcs .z{stroke:rgba(255,255,255,.5);stroke-dasharray:4 4}
+.sp.lcs .ln{stroke-width:2.8}
+.lcs .pt{fill:#0c0d10;stroke-width:2;stroke-dasharray:none}
+.hup .lcs .pt{stroke:#7fdcb8}.hdn .lcs .pt{stroke:#f09ab0}
+.lcs .lastp{stroke-dasharray:none}.hup .lcs .lastp{fill:#7fdcb8}.hdn .lcs .lastp{fill:#f09ab0}
+.lcs .cx{stroke:rgba(255,255,255,.75);stroke-width:1;display:none}
+.lcs .cd{display:none;fill:#fff;stroke:rgba(0,0,0,.35);stroke-width:2}
+.lcw.on .cx,.lcw.on .cd{display:block}
+.lct{position:absolute;top:-4px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;pointer-events:none;padding:5px 12px;border-radius:12px;font-size:12px;white-space:nowrap;background:rgba(18,20,26,.92);border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px -8px rgba(0,0,0,.6);z-index:3}
+.lct b{font-size:16px}.lct span{color:rgba(255,255,255,.65)}
+.lcw.on .lct{display:flex}
+.ch2.av{padding:0;overflow:hidden}.ch2.av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.ch2.lg{width:52px;height:52px}
+.avb{position:relative;border:0;background:none;padding:0;border-radius:50%}
+.avb .cam{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#8fb4f5;color:#fff;border:2px solid #1c1e24}
+.crw{position:relative;width:min(280px,100%);aspect-ratio:1;margin:0 auto}
+.crw canvas{width:100%;height:100%;display:block;touch-action:none;border-radius:16px;background:#111;cursor:grab;-webkit-user-select:none;user-select:none}
+.crl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}.crl span{width:34px;flex:none}.crl b{width:54px;text-align:right;color:var(--text);font-weight:500;flex:none}
+.rgn{flex:1;min-width:0;padding:0;min-height:32px;accent-color:#8fb4f5;background:none;border:0}
+.pie{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+.pie svg{width:176px;height:176px;flex:none}
+.pie ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1;min-width:210px}
+.pie li{display:flex;align-items:center;gap:8px;font-size:14px}
+.pie li i{width:10px;height:10px;border-radius:3px;flex:none}
+.pie li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie li em{font-style:normal;color:var(--muted);font-size:12px}
+.pie li b{font-weight:600}
+.mod.hist{width:min(760px,100%)}
+.mod.hist h3{font-size:16px;margin-top:6px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.sk{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:7px}
+.sk .tx{flex:1;min-width:0}.sk .rt{text-align:right}.sk .rt b,.sk .rt small{display:block}.sk .rt small{font-size:12px}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:13px}.kv span{color:var(--muted)}.kv b{font-weight:500;text-align:right}
+.kv.big2{font-size:15px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}.kv.big2 b{font-weight:600}
+.hd.hl{max-height:420px}
+.hd.hl li>.bd{flex:none}
+.seg{max-width:100%}.seg button{white-space:nowrap;padding:0 12px}
+.met[data-dbl]{cursor:pointer;user-select:none;-webkit-user-select:none}
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pc h3{font-size:18px}.pc .row{align-items:flex-start}
+.pn{white-space:pre-wrap;color:rgba(255,255,255,.78);font-size:14px}
+.pim{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.pim.n1{grid-template-columns:1fr}
+.pi{padding:0;border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.28);display:block;cursor:zoom-in;line-height:0}
+.pi img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.pim.n1 .pi img{aspect-ratio:auto;max-height:260px;object-fit:contain}
+.bk.lb{background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 12px 18px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lbh{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;color:#fff;z-index:2}
+.lbi{max-width:100%;max-height:calc(100vh - 100px);object-fit:contain;border-radius:10px}
+.lbn{position:fixed;top:50%;transform:translateY(-50%);z-index:2;background:rgba(0,0,0,.55)}.lbn.l{left:10px}.lbn.r{right:10px}
+
+/* ===== Glassmorphism ===== */
+html:root:not([data-z]){--bg:#2a1b6b;--panel:rgba(255,255,255,.14);--p2:rgba(255,255,255,.12);--line:rgba(255,255,255,.26);--text:#fff;--muted:rgba(255,255,255,.74);--blue:#7db4ff;--green:#5ff0b5;--red:#ff8fa8;--gold:#ffd166;color-scheme:dark}
+body{background:linear-gradient(135deg,#0f1b5c 0%,#3b1a8f 40%,#6b1d7a 70%,#8a1c4a 100%);background-attachment:fixed;min-height:100vh}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(80px);opacity:.55;pointer-events:none}
+body::before{width:420px;height:420px;left:-120px;top:8%;background:#0ea5e9}
+body::after{width:480px;height:480px;right:-140px;bottom:-60px;background:#c026d3}
+.app{position:relative}
+.side,.main{background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);border:1px solid rgba(255,255,255,.30);box-shadow:0 8px 32px rgba(20,10,80,.35),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08)}
+.panel,.met,.tp,.card,.gc,.sk{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.30);border-top:1px solid rgba(255,255,255,.42);box-shadow:0 8px 28px rgba(20,10,80,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+.card{background:rgba(255,255,255,.10);box-shadow:none}
+.panel:hover,.met:hover,.gc:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+.gc.kp,.mets .met:nth-child(n),.hero2.hup,.hero2.hdn,.ringc,.barsc,.actc{background-blend-mode:normal}
+.gc.kp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 34%,transparent),rgba(255,255,255,.10))}
+.hero2.hup{background:linear-gradient(150deg,rgba(16,185,129,.36),rgba(255,255,255,.12) 75%)}
+.hero2.hdn{background:linear-gradient(150deg,rgba(244,63,94,.36),rgba(255,255,255,.12) 75%)}
+.ringc{background:linear-gradient(150deg,rgba(56,189,248,.30),rgba(255,255,255,.12) 75%)}
+.barsc{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.08))}
+.actc{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.08))}
+.mod,.toast{background:rgba(52,30,120,.52);-webkit-backdrop-filter:blur(36px) saturate(1.7);backdrop-filter:blur(36px) saturate(1.7);border:1px solid rgba(255,255,255,.35);box-shadow:0 20px 60px rgba(10,5,60,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+.bk{background:rgba(20,10,60,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.bk.lb{background:rgba(10,5,30,.9)}
+input,select,textarea,.ib{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.ib.d{color:#ffb4c2}
+.sec{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08)}
+.pri,.seg button.on{background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.75));color:#3b1d7a;font-weight:600;box-shadow:0 6px 18px rgba(20,10,80,.3)}
+.seg{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3)}
+.nav.on,.nav.on:hover{background:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 18px -4px var(--c)}
+.ch,.ch2{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff}
+.nav .i,.nav.on .i{color:#fff}
+.sk,.hdw .swc{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26)}
+.warn{background:rgba(255,209,102,.18);border-color:rgba(255,209,102,.6);color:#ffe3a3}
+.empty{border-color:rgba(255,255,255,.38)}
+th,td{border-bottom-color:rgba(255,255,255,.2)}
+tbody tr:hover td{background:rgba(255,255,255,.1)}
+.kv.big2,.lct{background:rgba(52,30,120,.7)}
+.cg .hl{fill:rgba(255,255,255,.14)}
+.lcs .gl{stroke:rgba(255,255,255,.2)}
+.pc .pn,.pn{color:rgba(255,255,255,.86)}
+.hint,.sub,.panel p{color:var(--muted)}
+.tp,.panel{border-top:1px solid rgba(255,255,255,.42)}
+.pos,.hero2 .big:not(.neg),.up{color:#7df7c4!important}.neg,.hero2 .big.neg,.dn{color:#ffa3b8!important}.pos,.neg,.big{text-shadow:0 1px 8px rgba(10,5,50,.45)}
+.mets .met:nth-child(n){background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.08))}
+.kp b{color:#fff}
+.chart,.pie,.lcw{background:rgba(18,8,64,.30);border:1px solid rgba(255,255,255,.24);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 24px rgba(255,255,255,.04);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.chart{padding:10px 8px}.pie{padding:16px}.lcw{padding:10px 0 4px}
+.cg text{fill:rgba(255,255,255,.78)}.cg .vl{fill:#fff}
+.bar i{background:rgba(255,255,255,.4)}
+.pie li em,.cdet .sub{color:rgba(255,255,255,.7)}
+.pim .pi,.pi{border-color:rgba(255,255,255,.3)}
+
+/* ===== Glass 2.0 : เทา-ม่วงนุ่ม ธีมมืด ไม่แสบตา ===== */
+html:root:not([data-z]){--bg:#1d1f28;--panel:rgba(255,255,255,.08);--p2:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);--text:#f1f2f7;--muted:rgba(236,238,246,.68);--blue:#8fb4f5;--green:#7fdcb8;--red:#f09ab0;--gold:#f2c56b;color-scheme:dark}
+body{background:radial-gradient(900px 600px at 12% 0%,rgba(138,127,200,.26),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(96,170,170,.18),transparent 60%),linear-gradient(150deg,#22242e 0%,#2b2d3a 50%,#23262f 100%);background-attachment:fixed}
+body::before{background:#8f84d8;opacity:.26;filter:blur(90px);animation:drift 26s ease-in-out infinite alternate}
+body::after{background:#5fb3ab;opacity:.2;filter:blur(90px);animation:drift2 32s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(120px,80px) scale(1.15)}}@keyframes drift2{to{transform:translate(-110px,-70px) scale(1.1)}}
+.side,.main{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+.panel,.met,.tp,.card,.gc,.sk{background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.28);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22);-webkit-backdrop-filter:blur(24px) saturate(1.25);backdrop-filter:blur(24px) saturate(1.25)}
+.card{background:rgba(255,255,255,.06);box-shadow:none}
+.tp,.panel{border-top:1px solid rgba(255,255,255,.28)}
+.panel:hover,.met:hover,.gc:hover{background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.07));border-color:rgba(255,255,255,.3)}
+.gc.kp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(255,255,255,.05))}
+.hero2.hup{background:linear-gradient(150deg,rgba(127,220,184,.2),rgba(255,255,255,.05) 75%)}
+.hero2.hdn{background:linear-gradient(150deg,rgba(240,154,176,.2),rgba(255,255,255,.05) 75%)}
+.ringc{background:linear-gradient(150deg,rgba(143,180,245,.2),rgba(255,255,255,.05) 75%)}
+.barsc,.actc{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05))}
+.mets .met:nth-child(n){background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.05))}
+.mod,.toast{background:rgba(38,40,54,.7);border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+.bk{background:rgba(14,15,22,.45)}.bk.lb{background:rgba(10,10,16,.92)}
+input,select,textarea,.ib{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.sec{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.05)}
+.pri,.seg button.on{background:linear-gradient(135deg,#a79af7,#7d6df0);color:#fff;font-weight:600;box-shadow:0 6px 18px rgba(110,95,230,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+.seg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+.nav.on,.nav.on:hover{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 16px -6px var(--c)}
+.ch,.ch2{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.pos,.hero2 .big:not(.neg),.up{color:#8fe6c4!important}.neg,.hero2 .big.neg,.dn{color:#f3a6b8!important}
+.pos,.neg,.big{text-shadow:none}
+.warn{background:rgba(242,197,107,.12);border-color:rgba(242,197,107,.45);color:#f1d9a1}
+.chart,.pie,.lcw{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.kv.big2,.lct{background:rgba(34,36,48,.85)}
+.bar i{background:rgba(255,255,255,.34)}
+.cg .hl{fill:rgba(255,255,255,.09)}
+.lcs .gl{stroke:rgba(255,255,255,.14)}
+/* วงกลม */
+.pie svg{width:190px;height:190px;overflow:visible}
+.pie circle.sl{cursor:pointer;animation:pieIn 1s cubic-bezier(.2,.8,.2,1) both;transition:stroke-width .25s,opacity .25s,filter .25s}
+@keyframes pieIn{from{stroke-dasharray:0 100}}
+.pie circle.sl.on{stroke-width:7.4;filter:brightness(1.15) drop-shadow(0 0 1.6px rgba(255,255,255,.55))}
+.pie.act circle.sl:not(.on){opacity:.4}
+.pie .orb{transform-box:fill-box;transform-origin:center;animation:spin 50s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pie text{transition:opacity .2s;pointer-events:none}
+.pie li{cursor:pointer;padding:5px 8px;border-radius:10px;transition:background .2s}
+.pie li:hover,.pie li.on{background:rgba(255,255,255,.1)}
+.pie.act li:not(.on){opacity:.55}
+/* รูปหุ้นใหญ่ขึ้น */
+.hd .swc .ch2{width:58px;height:58px;font-size:13px}
+.sk .ch2{width:50px;height:50px;font-size:12px}
+.ch2.lg{width:68px;height:68px;font-size:14px}
+.ch2.av{box-shadow:0 0 0 2px rgba(255,255,255,.28),0 6px 16px rgba(0,0,0,.35)}
+.tkr{font-size:12px}
+
+/* ===== v9 Dark Industrial : ดำ-เทา-ส้ม ===== */
+html:root:not([data-z]){--bg:#0b0b0c;--panel:#17181b;--p2:#1f2024;--line:#2e3036;--text:#f1f1f2;--muted:#9da1aa;--blue:#ff8a1f;--green:#4fd08a;--red:#ff6b5e;--gold:#f5c542;color-scheme:dark}
+body{background:repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 2px,transparent 2px 7px),radial-gradient(900px 520px at 100% 0%,rgba(255,122,26,.17),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(255,255,255,.05),transparent 60%),linear-gradient(160deg,#141416 0%,#0b0b0c 55%,#151517 100%);background-attachment:fixed}
+body::before{background:#ff7a1a;opacity:.12;filter:blur(110px)}
+body::after{background:#6b6f78;opacity:.14;filter:blur(110px)}
+.side,.main{background:rgba(22,23,26,.86);border:1px solid #2c2e33;box-shadow:0 10px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.panel,.met,.tp,.card,.gc,.sk{background:linear-gradient(160deg,#1e1f23,#151619);border:1px solid #2c2e33;border-top-color:#3b3d44;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:none;backdrop-filter:none}
+.card{background:#1a1b1f;box-shadow:none}
+.panel,.tp{border-top:2px solid rgba(255,138,31,.6)}
+.panel:hover,.met:hover,.gc:hover{background:linear-gradient(160deg,#25262b,#18191c);border-color:rgba(255,138,31,.55)}
+.gc.kp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,#1a1b1e),#141518);border-color:color-mix(in srgb,var(--c) 42%,#2c2e33)}
+.kp b{color:#fff}
+.hero2.hup{background:linear-gradient(150deg,rgba(79,208,138,.2),#141518 75%);border-color:rgba(79,208,138,.42)}
+.hero2.hdn{background:linear-gradient(150deg,rgba(255,107,94,.2),#141518 75%);border-color:rgba(255,107,94,.42)}
+.ringc{background:linear-gradient(150deg,rgba(255,138,31,.22),#141518 75%);border-color:rgba(255,138,31,.45)}
+.barsc,.actc{background:linear-gradient(160deg,#1f2024,#151619);border-color:#2c2e33}
+.mets .met:nth-child(n){background:linear-gradient(150deg,#202125,#161719)}
+.sk,.hdw .swc{background:#1a1b1f;border:1px solid #30323a}
+.mod,.toast{background:rgba(21,22,25,.96);border:1px solid #363840;box-shadow:0 24px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.toast{border-color:#ff8a1f}
+.bk{background:rgba(0,0,0,.62)}.bk.lb{background:rgba(0,0,0,.95)}
+input,select,textarea,.ib{background:#1b1c20;border:1px solid #34363d;box-shadow:none}
+input:focus,select:focus,textarea:focus{border-color:#ff8a1f;outline:0;box-shadow:0 0 0 2px rgba(255,138,31,.25)}
+.ib.d{color:#ff8f84}
+.sec{border-color:#ff8a1f;color:#ffa24a;background:transparent}.sec.dg{border-color:var(--red);color:#ff8f84}
+.pri,.seg button.on{background:linear-gradient(135deg,#ffa43c,#ff6a00);color:#1a0d00;font-weight:600;box-shadow:0 6px 18px rgba(255,106,0,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+.seg{background:#141517;border:1px solid #2e3036}.seg button{color:var(--muted)}
+.nav .i,.nav.on .i{color:var(--c)}
+.nav:hover{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.nav.on,.nav.on:hover{background:color-mix(in srgb,var(--c) 22%,#1b1c20);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 18px -6px var(--c)}
+.ch,.ch2{background:color-mix(in srgb,var(--c,#ff8a1f) 18%,#17181b);border:1px solid color-mix(in srgb,var(--c,#ff8a1f) 48%,transparent);color:var(--c,#ff8a1f);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 18px -6px var(--c,transparent)}
+.ch2.tkr{color:var(--c)}
+.pos,.hero2 .big:not(.neg),.up{color:#5fe09a!important}.neg,.hero2 .big.neg,.dn{color:#ff8176!important}
+.up{background:rgba(79,208,138,.16)}.dn{background:rgba(255,107,94,.16)}
+.warn{background:rgba(245,197,66,.12);border-color:rgba(245,197,66,.5);color:#f6dc8c}
+.chart,.pie,.lcw{background:rgba(0,0,0,.3);border:1px solid #2a2c31;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:none;backdrop-filter:none}
+.kv.big2,.lct{background:#1a1b1e}.kv.big2{border-color:#2e3036}
+.bar i{background:rgba(255,255,255,.2)}.bar:hover i{background:rgba(255,255,255,.36)}
+.cg .hl{fill:rgba(255,138,31,.1)}
+.pie li:hover,.pie li.on{background:rgba(255,138,31,.12)}
+.rgn{accent-color:#ff8a1f}
+.avb .cam{background:#ff8a1f;color:#1a0d00}
+.go:focus-visible{outline-color:#ff8a1f}
+th{color:#8d919a;text-transform:none}
+tbody tr:hover td{background:rgba(255,138,31,.07)}
+.top h1{color:#fff}
+::selection{background:rgba(255,138,31,.45)}
+
+/* ===== v10 : ลดส้ม + กระจก ===== */
+.panel,.tp{border-top:2px solid rgba(255,138,31,.32)}
+.panel:hover,.met:hover,.gc:hover{border-color:rgba(255,138,31,.34)}
+.ch,.ch2{background:color-mix(in srgb,var(--c,#ff8a1f) 14%,#17181b);border:1px solid color-mix(in srgb,var(--c,#ff8a1f) 34%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 12px -8px var(--c,transparent)}
+.nav.on,.nav.on:hover{background:color-mix(in srgb,var(--c) 16%,#1b1c20);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 12px -8px var(--c)}
+.gc.kp{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 16%,#1a1b1e),#141518);border-color:color-mix(in srgb,var(--c) 30%,#2c2e33)}
+.ringc{background:linear-gradient(150deg,rgba(255,138,31,.15),#141518 75%);border-color:rgba(255,138,31,.32)}
+body{background:repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 2px,transparent 2px 7px),radial-gradient(900px 520px at 100% 0%,rgba(255,122,26,.11),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(255,255,255,.05),transparent 60%),linear-gradient(160deg,#141416 0%,#0b0b0c 55%,#151517 100%);background-attachment:fixed}
+body::before{opacity:.08}
+.pri,.seg button.on{background:linear-gradient(135deg,#f5a04a,#e66a10);box-shadow:0 5px 14px rgba(230,106,16,.22),inset 0 1px 0 rgba(255,255,255,.3)}
+.toast{border-color:rgba(255,138,31,.55)}
+/* กราฟกระจก */
+.chart,.pie,.lcw{position:relative;background:linear-gradient(155deg,rgba(255,255,255,.1),rgba(255,255,255,.025) 42%,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -18px 30px -24px rgba(255,255,255,.12),0 14px 30px -18px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);overflow:hidden}
+.cg .b{filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.cg .b.gx{filter:none}
+.cg .m.sel .b:not(.gx){filter:drop-shadow(0 0 7px rgba(255,255,255,.28)) brightness(1.1)}
+.pie svg{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}
+.pie circle.sl.on{filter:brightness(1.18) drop-shadow(0 0 2px rgba(255,255,255,.7))}
+.pie li.on,.pie li:hover{background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.pie li i{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 8px -2px currentColor}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}.fl input{width:100%}
+a.sec{text-decoration:none;color:#ffa24a}
+
+.ailog{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.aim{padding:10px 12px;border-radius:14px;border:1px solid #2e3036;background:#1a1b1f;font-size:14px;line-height:1.55}
+.aim.u{background:linear-gradient(150deg,rgba(255,138,31,.16),#1a1b1f);border-color:rgba(255,138,31,.3);align-self:flex-end;max-width:92%}
+.aim b{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.aim div{white-space:pre-wrap;word-break:break-word}
+select{width:100%}
+</style>
+</head>
+<body>
+<div class="app"><aside class="side" id="side"></aside><main class="main" id="main"></main></div>
+<div id="modal"></div><div id="toast"></div>
+<script>
+const db=new Dexie('MyInvestmentHub');
+db.version(2).stores({trades:'++id,date,symbol,direction,strategy',stockTransactions:'++id,date,symbol,type',finance:'++id,date,type,account',journals:'++id,date',plans:'++id,date,status,type',activity:'++id,date,entity,action'});
+db.version(3).stores({trades:'++id,date,symbol,direction,strategy',stockTransactions:'++id,date,symbol,type',finance:'++id,date,type,account',journals:'++id,date',plans:'++id,date,status,type',activity:'++id,date,entity,action',stockMeta:'symbol'});
+const T=['trades','stockTransactions','finance','journals','plans','activity'];
+const PAGES=['ภาพรวม','เทรดทองคำ','พอร์ตหุ้น','การเงิน','ปฏิทินและบันทึก','สถิติ','แผนการลงทุน','ข่าวและข้อมูลตลาด','เชื่อมต่อ AI','ตั้งค่า'];
+const TN={trades:'รายการเทรดทอง',stockTransactions:'ธุรกรรมหุ้น',finance:'รายการการเงิน',journals:'บันทึกประจำวัน',plans:'แผนการลงทุน',system:'ระบบ'};
+const AN={CREATE:'เพิ่ม',UPDATE:'แก้ไข',SOFT_DELETE:'ลบ',RESTORE:'กู้คืน',RESTORED_DELETE:'ลบ (กู้คืนแล้ว)',IMPORT:'นำเข้าข้อมูล'};
+const LB={date:'วันที่',symbol:'สินทรัพย์',direction:'ฝั่ง',entry:'ราคาเข้า',exit:'ราคาออก',lot:'Lot',strategy:'กลยุทธ์',pnl:'กำไร/ขาดทุน',type:'ประเภท',quantity:'จำนวน',price:'ราคา',note:'หมายเหตุ',name:'ชื่อหุ้น',images:'รูป',category:'หมวดหมู่',amount:'จำนวน',title:'หัวข้อ',target:'เป้าหมาย',status:'สถานะ',entity:'รายการ',action:'การกระทำ'};
+const SC={
+trade:{t:'trades',n:'ออเดอร์เทรด',img:1,r:['date','symbol','direction','lot','pnl'],f:[['date','วันที่','date'],['symbol','สินทรัพย์','select',['XAUUSD','BTCUSD','US30','US100','S&P500']],['direction','ฝั่ง','select',['BUY','SELL']],['entry','ราคาเข้า','number'],['exit','ราคาออก','number'],['lot','Lot','number'],['strategy','กลยุทธ์','text','ICT / PO3 / SMT'],['pnl','กำไร/ขาดทุน (USD)','number'],['note','หมายเหตุ','text']]},
+stock:{t:'stockTransactions',n:'ธุรกรรมหุ้น',img:1,r:['date','symbol','type','quantity','price'],f:[['date','วันที่','date'],['symbol','ตัวย่อหุ้น','text','AAPL'],['name','ชื่อหุ้น (เต็ม)','text','Apple Inc.'],['type','รายการ','select',['ซื้อ','ขาย']],['quantity','จำนวนหุ้น','number'],['price','ราคาต่อหุ้น USD','number'],['note','หมายเหตุ','text']]},
+finance:{t:'finance',n:'รายการการเงิน',r:['date','type','amount'],f:[['date','วันที่','date'],['type','ประเภท','select',['รายรับ','รายจ่าย','ปันผล','ฝากเงิน','ถอนเงิน','โอน']],['category','หมวดหมู่','text'],['amount','จำนวน USD','number'],['note','หมายเหตุ','text']]},
+journal:{t:'journals',n:'บันทึกประจำวัน',r:['date','title'],f:[['date','วันที่','date'],['title','หัวข้อ','text'],['content','รายละเอียด','textarea']]},
+plan:{t:'plans',n:'แผนการลงทุน',img:1,r:['date','type','title','status'],f:[['date','วันที่','date'],['type','ประเภทแผน','select',['เทรดทอง','ลงทุนหุ้น','การเงิน']],['title','ชื่อแผน','text'],['target','เป้าหมาย','text'],['status','สถานะ','select',['ร่าง','กำลังดำเนินการ','สำเร็จ','ยกเลิก']],['note','รายละเอียด','textarea']]}};
+const NUM=['entry','exit','lot','pnl','quantity','price','amount'];
+let D=Object.fromEntries(T.map(t=>[t,[]])),page='ภาพรวม',q='',jd=today(),toastT;
+function today(){const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+const $=id=>document.getElementById(id);
+const IC={dash:`<rect width='7' height='9' x='3' y='3' rx='1'/><rect width='7' height='5' x='14' y='3' rx='1'/><rect width='7' height='9' x='14' y='12' rx='1'/><rect width='7' height='5' x='3' y='16' rx='1'/>`,gold:`<path d='M9 5v4'/><rect width='4' height='6' x='7' y='9' rx='1'/><path d='M9 15v2'/><path d='M17 3v2'/><rect width='4' height='8' x='15' y='5' rx='1'/><path d='M17 13v3'/><path d='M3 3v16a2 2 0 0 0 2 2h16'/>`,brief:`<path d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/><rect width='20' height='14' x='2' y='6' rx='2'/>`,wallet:`<path d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/><path d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/>`,cal:`<path d='M8 2v4'/><path d='M16 2v4'/><rect width='18' height='18' x='3' y='4' rx='2'/><path d='M3 10h18'/>`,chart:`<path d='M3 3v16a2 2 0 0 0 2 2h16'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>`,plan:`<rect width='8' height='4' x='8' y='2' rx='1'/><path d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/><path d='M12 11h4'/><path d='M12 16h4'/><path d='M8 11h.01'/><path d='M8 16h.01'/>`,news:`<path d='M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2'/><path d='M18 14h-8'/><path d='M15 18h-5'/><path d='M10 6h8v4h-8V6Z'/>`,ai:`<path d='m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z'/>`,set:`<line x1='21' x2='14' y1='4' y2='4'/><line x1='10' x2='3' y1='4' y2='4'/><line x1='21' x2='12' y1='12' y2='12'/><line x1='8' x2='3' y1='12' y2='12'/><line x1='21' x2='16' y1='20' y2='20'/><line x1='12' x2='3' y1='20' y2='20'/><line x1='14' x2='14' y1='2' y2='6'/><line x1='8' x2='8' y1='10' y2='14'/><line x1='16' x2='16' y1='18' y2='22'/>`,plus:`<path d='M5 12h14'/><path d='M12 5v14'/>`,edit:`<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/>`,trash:`<path d='M3 6h18'/><path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/><path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/>`,x:`<path d='M18 6 6 18'/><path d='m6 6 12 12'/>`,dl:`<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/><path d='M12 15V3'/>`,ul:`<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m17 8-5-5-5 5'/><path d='M12 3v12'/>`,undo:`<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/>`,search:`<circle cx='11' cy='11' r='8'/><path d='m21 21-4.3-4.3'/>`,trend:`<polyline points='22 7 13.5 15.5 8.5 10.5 2 17'/><polyline points='16 7 22 7 22 13'/>`,shield:`<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/>`,target:`<circle cx='12' cy='12' r='10'/><circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='2'/>`,layers:`<path d='m12 2 10 5-10 5L2 7z'/><path d='m2 17 10 5 10-5'/><path d='m2 12 10 5 10-5'/>`,bars:`<path d='M12 20V10'/><path d='M18 20V4'/><path d='M6 20v-4'/>`,list:`<path d='M4 6h16M4 12h16M4 18h16'/>`,save:`<path d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/><path d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/><path d='M7 3v4a1 1 0 0 0 1 1h7'/>`};
+const ic=(n,s=18)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const PI={'ภาพรวม':'dash','เทรดทองคำ':'gold','พอร์ตหุ้น':'brief','การเงิน':'wallet','ปฏิทินและบันทึก':'cal','สถิติ':'chart','แผนการลงทุน':'plan','ข่าวและข้อมูลตลาด':'news','เชื่อมต่อ AI':'ai','ตั้งค่า':'set'};
+const BC={BUY:'green',SELL:'red','ซื้อ':'green','ขาย':'red','รายรับ':'green','ปันผล':'gold','รายจ่าย':'red','ฝากเงิน':'blue','ถอนเงิน':'blue','โอน':'blue','ร่าง':'muted','กำลังดำเนินการ':'blue','สำเร็จ':'green','ยกเลิก':'red','เทรดทอง':'gold','ลงทุนหุ้น':'blue','การเงิน':'green'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+const newest=r=>r.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+function notify(m){$('toast').innerHTML='<div class="toast" role="status">'+esc(m)+'</div>';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').innerHTML='',3000)}
+async function load(){for(const t of T)D[t]=await db[t].toArray();D.stockMeta=await db.stockMeta.toArray();AV=Object.fromEntries(D.stockMeta.map(m=>[m.symbol,m.img]));META=Object.fromEntries(D.stockMeta.map(m=>[m.symbol,m]));render()}
+const log=(e,a,r)=>db.activity.add({date:new Date().toISOString(),entity:e,action:a,summary:JSON.stringify(r||{})});
+async function save(table,rec){return db.transaction('rw',db[table],db.activity,async()=>{if(rec.id!=null){if(!await db[table].get(rec.id))throw Error('ไม่พบรายการเดิม');await db[table].put(rec);await log(table,'UPDATE',{id:rec.id})}else{const id=await db[table].add(rec);await log(table,'CREATE',{id})}})}
+async function del(table,id){return db.transaction('rw',db[table],db.activity,async()=>{const o=await db[table].get(id);if(!o)throw Error('ไม่พบรายการ');await log(table,'SOFT_DELETE',{id,record:o});await db[table].delete(id)})}
+async function restore(aid){return db.transaction('rw',...T.map(t=>db[t]),async()=>{const a=await db.activity.get(aid);if(!a||a.action!=='SOFT_DELETE')throw Error('ไม่พบรายการที่กู้คืนได้');const s=JSON.parse(a.summary||'{}');if(!T.includes(a.entity)||a.entity==='activity'||!s.record)throw Error('ข้อมูลสำรองไม่สมบูรณ์');if(await db[a.entity].get(s.id))throw Error('มีรายการรหัสนี้อยู่แล้ว');await db[a.entity].put(s.record);await db.activity.update(aid,{action:'RESTORED_DELETE'});await log(a.entity,'RESTORE',{id:s.id})})}
+async function exportDb(){return db.transaction('r',...T.map(t=>db[t]),db.stockMeta,async()=>{const r={app:'My Investment Hub',version:3,schemaVersion:3,exportedAt:new Date().toISOString()};for(const t of T)r[t]=await db[t].toArray();r.stockMeta=await db.stockMeta.toArray();return r})}
+async function importDb(d){if(!d||d.app!=='My Investment Hub'||!['trades','stockTransactions','finance','journals','plans'].every(t=>Array.isArray(d[t])))throw Error('รูปแบบไฟล์สำรองไม่ถูกต้อง');if((d.schemaVersion??d.version)>3)throw Error('ไฟล์มาจากแอปเวอร์ชันใหม่กว่า');const ts=T.filter(t=>Array.isArray(d[t]));for(const t of ts)for(const r of d[t])if(!r||typeof r!=='object'||Array.isArray(r))throw Error('ข้อมูลใน '+t+' ไม่ถูกต้อง');const sm2=Array.isArray(d.stockMeta)?d.stockMeta.filter(m=>m&&typeof m.symbol==='string').map(m=>{const o={symbol:m.symbol};if(typeof m.img==='string'&&m.img.startsWith('data:image/'))o.img=m.img;if(typeof m.link==='string'&&/^https?:\/\//i.test(m.link))o.link=m.link;if(typeof m.tk==='string')o.tk=m.tk.slice(0,30);if(+m.price>0){o.price=+m.price;o.cur=String(m.cur||'USD').slice(0,8);o.priceAt=+m.priceAt||0}return o}).filter(o=>o.img||o.link||o.price):null;await db.transaction('rw',...ts.map(t=>db[t]),db.stockMeta,async()=>{for(const t of ts){await db[t].clear();if(d[t].length)await db[t].bulkPut(d[t])}if(sm2){await db.stockMeta.clear();if(sm2.length)await db.stockMeta.bulkPut(sm2)}});await log('system','IMPORT',{tables:ts})}
+function stats(){const tr=D.trades,pl=tr.reduce((s,r)=>s+(+r.pnl||0),0),cf=cash().total,sn=Math.max(0,stockCalc().P.reduce((s,p)=>s+(p.qty>0?p.cost:0),0)),w=tr.filter(r=>+r.pnl>0).length,gp=tr.filter(r=>+r.pnl>0).reduce((s,r)=>s+ +r.pnl,0),gl=Math.abs(tr.filter(r=>+r.pnl<0).reduce((s,r)=>s+ +r.pnl,0));return{pl,cf,sn,n:tr.length,wr:tr.length?(w/tr.length*100).toFixed(1)+'%':'—',pf:gl?(gp/gl).toFixed(2):gp>0?'∞':'—'}}
+Object.assign(IC,{brief:`<path d='M12 12h.01'/><path d='M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'/><path d='M22 13a18.15 18.15 0 0 1-20 0'/><rect width='20' height='14' x='2' y='6' rx='2'/>`,ai:`<path d='M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'/><path d='M20 3v4'/><path d='M22 5h-4'/><path d='M4 17v2'/><path d='M5 18H3'/>`,trash:`<path d='M3 6h18'/><path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/><path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/><line x1='10' x2='10' y1='11' y2='17'/><line x1='14' x2='14' y1='11' y2='17'/>`,list:`<path d='m3 17 2 2 4-4'/><path d='m3 7 2 2 4-4'/><path d='M13 6h8'/><path d='M13 12h8'/><path d='M13 18h8'/>`,shieldok:`<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>`,history:`<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/><path d='M12 7v5l4 2'/>`,book:`<path d='M12 7v14'/><path d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/>`,report:`<path d='M12 16v5'/><path d='M16 14v7'/><path d='M20 10v11'/><path d='m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15'/><path d='M4 18v3'/><path d='M8 14v7'/>`,flag:`<path d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/><line x1='4' x2='4' y1='22' y2='15'/>`,settings:`<path d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/><circle cx='12' cy='12' r='3'/>`,activity:`<path d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/>`,scale:`<path d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/><path d='M7 21h10'/><path d='M12 3v18'/><path d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/>`,dollar:`<circle cx='12' cy='12' r='10'/><path d='M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8'/><path d='M12 18V6'/>`,swap:`<path d='M8 3 4 7l4 4'/><path d='M4 7h16'/><path d='m16 21 4-4-4-4'/><path d='M20 17H4'/>`,arrowup:`<path d='m5 12 7-7 7 7'/><path d='M12 19V5'/>`,arrowdown:`<path d='M12 5v14'/><path d='m19 12-7 7-7-7'/>`,trenddown:`<polyline points='22 17 13.5 8.5 8.5 13.5 2 7'/><polyline points='16 17 22 17 22 11'/>`,coins:`<circle cx='8' cy='8' r='6'/><path d='M18.09 10.37A6 6 0 1 1 10.34 18'/><path d='M7 6h1v4'/><path d='m16.71 13.88.7.71-2.82 2.82'/>`,cdown:`<circle cx='12' cy='12' r='10'/><path d='M12 8v8'/><path d='m8 12 4 4 4-4'/>`,cup:`<circle cx='12' cy='12' r='10'/><path d='m16 12-4-4-4 4'/><path d='M12 16V8'/>`});
+Object.assign(PI,{'เทรดทองคำ':'history','พอร์ตหุ้น':'brief','ปฏิทินและบันทึก':'book','สถิติ':'report','แผนการลงทุน':'flag','ข่าวและข้อมูลตลาด':'gold','เชื่อมต่อ AI':'ai','ตั้งค่า':'settings'});
+const BI={BUY:'arrowup',SELL:'arrowdown','ซื้อ':'arrowup','ขาย':'arrowdown','รายรับ':'trend','รายจ่าย':'trenddown','ปันผล':'coins','ฝากเงิน':'cdown','ถอนเงิน':'cup','โอน':'swap'};
+const MI=[[/P.L|กำไร/,'trend','green'],[/Win/,'target','blue'],[/Profit/,'scale','blue'],[/กระแสเงิน/,'wallet','green'],[/ยอดซื้อ|ต้นทุน/,'dollar','blue'],[/หุ้นในรายการ|หุ้นที่ถือ/,'candle','blue'],[/ธุรกรรม/,'swap','blue']];
+const met=(t,v,x='')=>{const m=MI.find(x=>x[0].test(t))||[0,'list','blue'];return `<div class="met"${x}><div class="ch" style="--c:var(--${m[2]})">${ic(m[1],20)}</div><div><span>${t}</span><strong>${v}</strong></div></div>`};
+function cell(c,v,r,type){if(c==='images')return Array.isArray(v)&&v.length?`<button class="sec sm" data-a="img" data-t="${SC[type].t}" data-id="${r.id}" data-i="0" aria-label="ดูรูป">${ic('image',15)} ${v.length}</button>`:'—';if(v==null||v==='')return '—';if(c==='pnl')return `<span class="${v>0?'pos':v<0?'neg':''}">${money(v)}</span>`;if(['amount','price'].includes(c))return money(v);if(['direction','type','status'].includes(c)&&BC[v])return `<span class="bd" style="--c:var(--${BC[v]})">${BI[v]?ic(BI[v],12):''}${esc(v)}</span>`;if(c==='entity')return TN[v]||v;if(c==='action')return AN[v]||v;if(c==='date'&&String(v).includes('T'))return new Date(v).toLocaleString('th-TH');return esc(v)}
+function table(rows,cols,type,opt={}){const act=!!type,L=c=>(opt.lb&&opt.lb[c])||LB[c]||c;return `<div class="tp">${opt.search?`<div class="sb">${ic('search')}<input id="q" placeholder="ค้นหา..." value="${esc(q)}"></div>`:''}<div class="sc"><table><thead><tr>${cols.map(c=>`<th>${L(c)}</th>`).join('')}${act?'<th>จัดการ</th>':''}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${cols.map(c=>`<td>${cell(c,r[c],r,type)}</td>`).join('')}${act?`<td><div class="btns"><button class="ib" data-a="edit" data-t="${type}" data-id="${r.id}" data-tip="แก้ไข" aria-label="แก้ไข">${ic('edit',16)}</button><button class="ib d" data-a="del" data-t="${SC[type].t}" data-id="${r.id}" data-tip="ลบ" aria-label="ลบ">${ic('trash',16)}</button></div></td>`:''}</tr>`).join(''):`<tr><td colspan="${cols.length+(act?1:0)}" class="sub" style="text-align:center;padding:26px">${opt.empty||'ยังไม่มีข้อมูล'}</td></tr>`}</tbody></table></div></div>`}
+const bar=(t,type)=>`<div class="row"><h3>${t}</h3><button class="pri" data-a="add" data-t="${type}">${ic('plus')} เพิ่มรายการ</button></div>`;
+function chart(){const ms=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],y=new Date().getFullYear(),v=ms.map((m,i)=>D.trades.filter(r=>{const d=new Date(r.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===i}).reduce((s,r)=>s+(+r.pnl||0),0)),mx=Math.max(1,...v.map(Math.abs)),H=200,Z=110,W=640;return `<div class="chart"><svg viewBox="0 0 ${W} 250" role="img" aria-label="กำไรขาดทุนรายเดือน"><line x1="0" x2="${W}" y1="${Z}" y2="${Z}" stroke="var(--line)"/>${v.map((x,i)=>{const h=Math.abs(x)/mx*90,bx=i*53+8;return `<rect x="${bx}" y="${x>=0?Z-h:Z}" width="38" height="${Math.max(h,x?2:0)}" rx="4" fill="${x>=0?'var(--green)':'var(--red)'}"/><text x="${bx+19}" y="${x>=0?Z-h-5:Z+h+13}" text-anchor="middle" font-size="10" fill="var(--muted)">${x?Math.round(x):''}</text><text x="${bx+19}" y="235" text-anchor="middle" font-size="11" fill="var(--muted)">${ms[i]}</text>`}).join('')}</svg></div>`}
+let selBar=new Date().getMonth();
+const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const cu=(v,f,c='')=>`<b class='cu ${c}' data-v='${v}' data-f='${f}'>0</b>`;
+function countUp(){const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;document.querySelectorAll('.cu').forEach(e=>{const t=+e.dataset.v,f=e.dataset.f,fm=x=>f==='m'?money(x):f==='p'?x.toFixed(1)+'%':Math.round(x);if(rm){e.textContent=fm(t);return}const t0=performance.now();(function st(n){const k=Math.min(1,(n-t0)/800);e.textContent=fm(t*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st)})(t0)})}
+function mv(){const y=new Date().getFullYear();return Array.from({length:12},(_,i)=>D.trades.filter(r=>{const d=new Date(r.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===i}).reduce((s,r)=>s+(+r.pnl||0),0))}
+function spark(){const t=D.trades.filter(r=>r.date).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);if(!t.length){LC=null;return `<div class='sub' style='padding:18px 0'>ยังไม่มีออเดอร์ กราฟจะเริ่มจาก $0 เมื่อบันทึกออเดอร์แรก</div>`}
+let c=0;const pts=[{v:0,l:'เริ่มต้น',d:''}].concat(t.map((r,i)=>({v:(c+=+r.pnl||0),l:'ออเดอร์ที่ '+(i+1),d:r.date}))),W=340,H=200,L=46,RR=12,T=16,B=26,n=pts.length,vs=pts.map(p=>p.v),lo0=Math.min(0,...vs),hi0=Math.max(0,...vs),s0=((hi0-lo0)||1)/4,mg=Math.pow(10,Math.floor(Math.log10(s0))),f=s0/mg,st=(f<=1?1:f<=2?2:f<=5?5:10)*mg,lo=Math.floor(lo0/st+1e-9)*st;let hi=Math.ceil(hi0/st-1e-9)*st;if(hi<=lo)hi=lo+st;
+const X=i=>L+i/(n-1)*(W-L-RR),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),k=Math.round((hi-lo)/st),lab=x=>{const a=Math.abs(x),t2=a>=1e3?+(a/1e3).toFixed(1)+'k':+a.toFixed(st<1?2:st<10?1:0)+'';return(x<0?'−':'')+'$'+t2},
+grid=Array.from({length:k+1},(_,i)=>{const v=lo+i*st,y=Y(v).toFixed(1),z=Math.abs(v)<st/1e3;return `<line class='gl${z?' z':''}' x1='${L}' x2='${W-RR}' y1='${y}' y2='${y}'/><text x='${L-6}' y='${(+y+3.5).toFixed(1)}' text-anchor='end'>${z?'$0':lab(v)}</text>`}).join(''),
+d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join(''),dots=n<=40?pts.slice(0,-1).map((p,i)=>`<circle class='pt' cx='${X(i).toFixed(1)}' cy='${Y(p.v).toFixed(1)}' r='3'/>`).join(''):'';
+LC={pts,xs:pts.map((_,i)=>X(i)),ys:pts.map(p=>Y(p.v)),W};
+return `<div class='lcw'><svg viewBox='0 0 ${W} ${H}' class='sp lcs' role='img' aria-label='กำไร/ขาดทุนเทรดสะสม เริ่มจาก 0'>${grid}<path class='ar' d='${d}L${X(n-1).toFixed(1)} ${Y(0).toFixed(1)}L${X(0).toFixed(1)} ${Y(0).toFixed(1)}Z'/><path class='ln' pathLength='1' d='${d}'/>${dots}<circle class='lastp' cx='${X(n-1).toFixed(1)}' cy='${Y(pts[n-1].v).toFixed(1)}' r='4.5'/><line class='cx' y1='${T}' y2='${H-B}' x1='0' x2='0'/><circle class='cd' r='5.5' cx='0' cy='0'/><text x='${L}' y='${H-8}' text-anchor='start'>เริ่มต้น $0</text><text x='${W-RR}' y='${H-8}' text-anchor='end'>${esc(t[t.length-1].date)}</text></svg><div class='lct'></div></div>`}
+Object.assign(IC,{more:`<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>`,image:`<rect width='18' height='18' x='3' y='3' rx='2' ry='2'/><circle cx='9' cy='9' r='2'/><path d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/>`});
+/* ===== v6 additions ===== */
+Object.assign(IC,{goldbars:`<path d='M7 15l1.5-5h7L17 15z'/><path d='M2.5 20.5 4 15.5h6.3l1.5 5z'/><path d='M12.2 20.5l1.5-5H20l1.5 5z'/>`,candle:`<path d='M7 3v3'/><rect width='4' height='8' x='5' y='6' rx='1'/><path d='M7 14v3'/><path d='M17 7v3'/><rect width='4' height='8' x='15' y='10' rx='1'/><path d='M17 18v3'/><path d='M3 21h18'/>`,camera:`<path d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z'/><circle cx='12' cy='13' r='3'/>`,pie:`<path d='M21.21 15.89A10 10 0 1 1 8 2.83'/><path d='M22 12A10 10 0 0 0 12 2v10z'/>`});
+Object.assign(PI,{'เทรดทองคำ':'goldbars','พอร์ตหุ้น':'candle','ข่าวและข้อมูลตลาด':'news'});
+const PAL=['#ff8a1f','#f5c542','#6cb2eb','#4fd08a','#ffb26b','#b794f4','#4fd1c5','#ff6b5e','#c9ced6','#e0a33a'];
+const pf=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'%';
+const fdt=x=>pd(x).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
+const kc=x=>'$'+(x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e4?(x/1e3).toFixed(1)+'k':x.toLocaleString('en-US',{maximumFractionDigits:0}));
+const sgn=x=>x>0?'pos':x<0?'neg':'';
+let META={},LKS=null,PXB=false;let AV={},LC=null,FP='profit',CR=null,GL=null;
+
+/* ---- ไม่ให้ซูมเข้า-ออก ---- */
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+
+/* ---- รูปหุ้น (avatar) ---- */
+function av(sym,cls=''){const k=String(sym).toUpperCase(),u=AV[k];return u?`<div class='ch2 tkr av ${cls}' style='--c:${tc(sym)}'><img src='${u}' alt=''></div>`:`<div class='ch2 tkr ${cls}' style='--c:${tc(sym)}'>${esc(String(sym).slice(0,4))}</div>`}
+function crDraw(c,S,mask){const x=c.getContext('2d'),k=mask?S/280:S/260,o=mask?0:-10*k;x.setTransform(k,0,0,k,o,o);x.fillStyle='#1c1e24';x.fillRect(0,0,280,280);
+if(CR.img){const w=CR.img.width,h=CR.img.height,b=Math.max(280/w,280/h)*CR.z;x.save();x.translate(140+CR.x,140+CR.y);x.rotate(CR.r*Math.PI/180);x.scale(b,b);x.drawImage(CR.img,-w/2,-h/2);x.restore()}
+else if(mask){x.fillStyle='rgba(255,255,255,.5)';x.font='15px sans-serif';x.textAlign='center';x.fillText('เลือกรูปหุ้น',140,145)}
+if(mask){x.save();x.fillStyle='rgba(0,0,0,.62)';x.beginPath();x.rect(0,0,280,280);x.arc(140,140,130,0,Math.PI*2,true);x.fill('evenodd');x.restore();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.arc(140,140,130,0,Math.PI*2);x.stroke()}}
+function crPaint(){const c=$('crc');if(c&&CR)crDraw(c,560,true)}
+function crSync(){if(!$('crz'))return;$('crz').value=CR.z;$('crr').value=CR.r;$('crzv').textContent=CR.z.toFixed(2)+'×';$('crrv').textContent=Math.round(CR.r)+'°'}
+function crLoad(src){const im=new Image();im.onload=()=>{if(CR){CR.img=im;crPaint()}};im.src=src}
+function avEdit(sym){const k=String(sym).toUpperCase();document.querySelectorAll('.sw.open').forEach(x=>swSet(x,false));CR={k,sym,img:null,x:0,y:0,z:1,r:0};
+$('modal').innerHTML=`<div class="bk"><div class="mod sheet"><div class="row"><h3>รูปหุ้น ${esc(sym)}</h3><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div><div class="crw"><canvas id="crc" width="560" height="560"></canvas></div><p class="sub" style="text-align:center">ลากเพื่อเลื่อนรูป · บีบสองนิ้วหรือใช้แถบเลื่อนเพื่อซูม · ส่วนในวงกลมคือรูปที่จะแสดง</p><label class="crl"><span>ซูม</span><input class="rgn" id="crz" type="range" min=".5" max="5" step=".01" value="1"><b id="crzv">1.00×</b></label><label class="crl"><span>มุม</span><input class="rgn" id="crr" type="range" min="-180" max="180" step="1" value="0"><b id="crrv">0°</b></label><div class="btns"><button type="button" class="sec sm" data-a="crrot" data-d="-90">↺ −90°</button><button type="button" class="sec sm" data-a="crrot" data-d="90">↻ +90°</button><label class="sec sm">${ic('image',15)} เลือกรูป<input type="file" id="avf" accept="image/*" hidden></label></div><div class="btns"><button type="button" class="pri" data-a="crsave">${ic('save')} บันทึกรูป</button>${AV[k]?`<button type="button" class="sec dg" data-a="crdel">${ic('trash',16)} ลบรูป</button>`:''}</div></div></div>`;
+if(AV[k])crLoad(AV[k]);else crPaint()}
+async function avSave(){if(!CR||!CR.img)return notify('กรุณาเลือกรูปก่อน');const c=document.createElement('canvas');c.width=c.height=256;crDraw(c,256,false);const u=c.toDataURL('image/jpeg',.88);await db.stockMeta.put({...(META[CR.k]||{}),symbol:CR.k,img:u});$('modal').innerHTML='';CR=null;await load();notify('บันทึกรูปหุ้นแล้ว')}
+async function avDel(){if(!CR)return;{const o={...(META[CR.k]||{})};delete o.img;if(o.link||o.price)await db.stockMeta.put(o);else await db.stockMeta.delete(CR.k)}$('modal').innerHTML='';CR=null;await load();notify('ลบรูปหุ้นแล้ว')}
+(()=>{const P=new Map();let pd0=0;const cv=e=>e.target.closest&&e.target.closest('#crc'),cl=z=>Math.min(5,Math.max(.5,z));
+document.addEventListener('pointerdown',e=>{const c=cv(e);if(!c||!CR)return;try{c.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2){const[a,b]=[...P.values()];pd0=Math.hypot(a.x-b.x,a.y-b.y)}});
+document.addEventListener('pointermove',e=>{if(!CR||!P.has(e.pointerId))return;const c=$('crc');if(!c)return;const o=P.get(e.pointerId),k=280/c.getBoundingClientRect().width;if(P.size===1){CR.x+=(e.clientX-o.x)*k;CR.y+=(e.clientY-o.y)*k}P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd0>0)CR.z=cl(CR.z*d/pd0);pd0=d}crSync();crPaint()});
+const up=e=>{P.delete(e.pointerId);pd0=0};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+document.addEventListener('wheel',e=>{if(!CR||!cv(e))return;e.preventDefault();CR.z=cl(CR.z*(e.deltaY<0?1.06:1/1.06));crSync();crPaint()},{passive:false});
+document.addEventListener('input',e=>{if(!CR)return;if(e.target.id==='crz')CR.z=+e.target.value;else if(e.target.id==='crr')CR.r=+e.target.value;else return;crSync();crPaint()});
+document.addEventListener('change',async e=>{if(e.target.id!=='avf'||!CR)return;const i=e.target,f=i.files[0];i.value='';if(!f)return;try{const u=await shrink(f);CR.x=CR.y=0;CR.z=1;CR.r=0;crSync();crLoad(u)}catch(x){notify('เปิดรูปไม่ได้: '+f.name)}});
+})();
+
+/* ---- กราฟวงกลม ---- */
+let PK=0;
+function donut(it,ctr,sub){const tot=it.reduce((s,x)=>s+x.v,0);if(!(tot>0))return `<div class='empty'>${ic('pie',24)}ยังไม่มีข้อมูล</div>`;let acc=0;const r=15.9155,g=it.length>1?.8:0,k=++PK;
+const defs=it.map((x,i)=>`<linearGradient id='dg${k}_${i}' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${shd(x.c,.5)}'/><stop offset='.5' stop-color='${x.c}'/><stop offset='1' stop-color='${shd(x.c,-.42)}'/></linearGradient>`).join('')+`<linearGradient id='ps${k}' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff' stop-opacity='.6'/><stop offset='.4' stop-color='#fff' stop-opacity='.05'/><stop offset='1' stop-color='#fff' stop-opacity='.2'/></linearGradient>`;
+const seg=it.map((x,i)=>{const p=x.v/tot*100,len=Math.max(p-g,.01),s=`<circle class='sl' data-i='${i}' cx='21' cy='21' r='${r}' pathLength='100' fill='none' stroke='url(#dg${k}_${i})' stroke-width='6' stroke-dasharray='${len.toFixed(3)} ${(100-len).toFixed(3)}' stroke-dashoffset='${(-acc).toFixed(3)}' style='animation-delay:${(i*.12).toFixed(2)}s'/>`;acc+=p;return s}).join('');
+return `<div class='pie'><svg viewBox='0 0 42 42' role='img' aria-label='กราฟวงกลมสัดส่วน'><defs>${defs}</defs><circle class='orb' cx='21' cy='21' r='19.8' fill='none' stroke='rgba(255,255,255,.3)' stroke-width='.25' stroke-dasharray='.4 1.3'/><circle cx='21' cy='21' r='${r}' fill='none' stroke='rgba(255,255,255,.07)' stroke-width='6'/><g transform='rotate(-90 21 21)'>${seg}</g><circle cx='21' cy='21' r='${r}' fill='none' stroke='url(#ps${k})' stroke-width='6' opacity='.5' pointer-events='none'/><circle cx='21' cy='21' r='${r+3}' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='.22' pointer-events='none'/><circle cx='21' cy='21' r='${r-3}' fill='none' stroke='rgba(255,255,255,.22)' stroke-width='.22' pointer-events='none'/><text class='pc1' data-d='${esc(ctr)}' x='21' y='${sub?20.6:22.2}' text-anchor='middle' font-size='3.8' font-weight='600' fill='#fff'>${esc(ctr)}</text>${sub?`<text class='pc2' data-d='${esc(sub)}' x='21' y='25.4' text-anchor='middle' font-size='2.6' fill='rgba(255,255,255,.65)'>${esc(sub)}</text>`:`<text class='pc2' data-d='' x='21' y='25.4' text-anchor='middle' font-size='2.6' fill='rgba(255,255,255,.65)'></text>`}</svg><ul>${it.map((x,i)=>`<li data-i='${i}' data-p='${(x.v/tot*100).toFixed(1)}%' data-n='${esc(x.n)}'><i style='background:${x.c}'></i><span>${esc(x.n)}${x.x?` <em>${esc(x.x)}</em>`:''}</span><b>${(x.v/tot*100).toFixed(1)}%</b><em>${money(x.v)}</em></li>`).join('')}</ul></div>`}
+(()=>{const set=(pie,i)=>{pie.querySelectorAll('[data-i]').forEach(e=>e.classList.toggle('on',i!=null&&e.dataset.i==i));const t=pie.querySelector('.pc1'),s=pie.querySelector('.pc2');if(i==null){t.textContent=t.dataset.d;s.textContent=s.dataset.d}else{const li=pie.querySelector('li[data-i="'+i+'"]');t.textContent=li.dataset.p;s.textContent=li.dataset.n}pie.classList.toggle('act',i!=null)};
+document.addEventListener('click',e=>{const pie=e.target.closest&&e.target.closest('.pie');if(!pie)return;const el=e.target.closest('[data-i]');if(!el)return set(pie,null);const on=pie.querySelector('circle.sl.on');set(pie,e.pointerType!=='mouse'&&on&&on.dataset.i===el.dataset.i?null:el.dataset.i)});
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest&&e.target.closest('.pie [data-i]');if(el)set(el.closest('.pie'),el.dataset.i)});
+document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest&&e.target.closest('.pie [data-i]');if(el&&!(e.relatedTarget&&el.contains(e.relatedTarget)))set(el.closest('.pie'),null)});
+})();
+
+/* ---- ประวัติหุ้น (แตะ 2 ครั้งที่ ต้นทุนหุ้นที่ถืออยู่) ---- */
+function hist(){const sc=stockCalc(),P=sc.P,held=P.filter(p=>p.qty>0).sort((a,b)=>b.cost-a.cost),tot=held.reduce((s,p)=>s+p.cost,0),sold=P.filter(p=>p.sold>0).sort((a,b)=>Math.abs(b.rpl)-Math.abs(a.rpl)),H=sc.H.slice().reverse();
+const dn=donut(held.map((p,i)=>({n:p.sym,v:p.cost,c:PAL[i%PAL.length],x:+p.qty.toFixed(4)+' หุ้น'})),kc(tot),'ต้นทุนรวม');
+const sk=sold.map(p=>{const pc=p.rcost?p.rpl/p.rcost*100:0;return `<div class='sk'><div class='row2'>${av(p.sym)}<div class='tx'><b>${esc(p.sym)}</b><div class='sub'>ขายแล้ว ${+p.sold.toFixed(4)} หุ้น${p.qty>0?' · ยังถือ '+(+p.qty.toFixed(4)):' · ขายหมดแล้ว'}</div></div><div class='rt'><b class='${sgn(p.rpl)}'>${sm(p.rpl)}</b><small class='${sgn(p.rpl)}'>${pf(pc)}</small></div></div><div class='kv'><span>จำนวนที่ขาย</span><b>${+p.sold.toFixed(4)} หุ้น</b></div><div class='kv'><span>ราคาต้นทุน/หุ้น</span><b>${money(p.rcost/p.sold)}</b></div><div class='kv'><span>ราคาขาย/หุ้น</span><b>${money(p.rproc/p.sold)}</b></div><div class='kv'><span>ต้นทุนรวม → ยอดขาย</span><b>${money(p.rcost)} → ${money(p.rproc)}</b></div></div>`}).join('');
+const hl=H.map(h=>`<li>${cell('type',h.type,h,'stock')}<div class='tx'><b>${esc(h.sym)}</b><small>${esc(h.date||'')} · ${+h.qty.toFixed(4)} หุ้น × ${money(h.price)}</small></div><div class='rt'><b>${money(h.type==='ซื้อ'?h.cost:h.qty*h.price)}</b>${h.type==='ขาย'?`<small>ต้นทุน ${money(h.cps)}/หุ้น</small><small class='${sgn(h.pnl)}'>${sm(h.pnl)} (${pf(h.cost?h.pnl/h.cost*100:0)})</small>`:`<small>ซื้อเข้า</small>`}</div></li>`).join('');
+const tp=sc.sc?sc.sp/sc.sc*100:0;
+$('modal').innerHTML=`<div class="bk" data-a="close"><div class="mod hist"><div class="row"><h3>ประวัติและสัดส่วนหุ้น</h3><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div><div class='kv big2'><span>กำไร/ขาดทุนจากหุ้นที่ขายแล้วรวม</span><b class='${sgn(sc.sp)}'>${sm(sc.sp)}${sc.sc?' ('+pf(tp)+')':''}</b></div><h3>สัดส่วนการลงทุน (ต้นทุนหุ้นที่ถืออยู่)</h3>${dn}<h3>หุ้นที่เคยขาย (รายตัว)</h3>${sold.length?`<div class='sgrid'>${sk}</div>`:`<div class='empty'>ยังไม่เคยขายหุ้น</div>`}<h3>ประวัติซื้อ-ขาย</h3>${H.length?`<ul class='hd hl'>${hl}</ul>`:`<div class='empty'>ยังไม่มีธุรกรรม</div>`}</div></div>`}
+
+/* ---- การเงิน: กราฟวงกลม + เปรียบเทียบการลงทุน ---- */
+const CM={'เทรดทองคำ':'#f5c542','หุ้น (ขายแล้ว)':'#ff8a1f','ปันผล':'#4fd08a'};
+function finCharts(c){const tp=c.tp,spl=c.spl,dv=c.div,
+S={profit:{b:'สัดส่วนกำไร',it:[['เทรดทองคำ',tp],['หุ้น (ขายแล้ว)',spl],['ปันผล',dv]],ct:'กำไรรวม'},
+inn:{b:'เงินเข้า',it:[['รายรับ',c.inc],['ฝากเงิน',c.dep],['ปันผล',dv],['กำไรเทรดทอง',Math.max(tp,0)],['กำไรขายหุ้น',Math.max(spl,0)],['เงินต้นจากขายหุ้น',c.sc]],ct:'เงินเข้า'},
+out:{b:'เงินออก',it:[['ซื้อหุ้น (ลงทุน)',c.buy],['รายจ่าย',c.exp],['ถอนเงิน',c.wd],['โอน',c.tf],['ขาดทุนเทรดทอง',Math.max(-tp,0)],['ขาดทุนขายหุ้น',Math.max(-spl,0)]],ct:'เงินออก'}},
+s=S[FP]||S.profit,it=s.it.filter(x=>x[1]>0),tot=it.reduce((a,x)=>a+x[1],0),loss=FP==='profit'?s.it.filter(x=>x[1]<0):[];
+const cs=barChart({id:'fc',aria:'เปรียบเทียบกำไรขาดทุนแต่ละการลงทุน',labels:['ทองคำ','หุ้น','ปันผล'],tips:['เทรดทองคำ','หุ้น (ขายแล้ว)','ปันผล'],sel:0,ex:[D.trades.length+' ออเดอร์',c.sc>0?'ต้นทุนที่ขาย '+money(c.sc)+' · '+pf(spl/c.sc*100):'ยังไม่มีการขายหุ้น','จากรายการปันผลในหน้านี้'],series:[{n:'กำไร/ขาดทุน',c:'#4fd08a',cn:'#ff6b5e',v:[tp,spl,dv]}]});
+return `<div class="panel"><div class="row"><h3>กราฟวงกลม</h3><div class="seg" role="group" aria-label="ชนิดกราฟวงกลม">${Object.keys(S).map(k=>`<button class="${k===FP?'on':''}" data-a="fp" data-k="${k}">${S[k].b}</button>`).join('')}</div></div>${donut(it.map((x,i)=>({n:x[0],v:x[1],c:CM[x[0]]||PAL[i%PAL.length]})),kc(tot),s.ct)}${loss.length?`<p class="hint">ไม่นับรายการขาดทุนในสัดส่วนกำไร: ${loss.map(x=>x[0]+' '+sm(x[1])).join(' · ')}</p>`:''}</div><div class="panel"><div class="row"><h3>เปรียบเทียบกำไร/ขาดทุนแต่ละการลงทุน</h3></div><span class="sub">เทรดทองคำ · หุ้นที่ขายแล้ว · ปันผล · แตะแท่งเพื่อดูค่า</span><div class="chart">${cs}</div><div id="cd" class="cdet">${cdet(CH,CH.sel)}</div></div>`}
+
+/* ---- แผนการลงทุน (การ์ด + รูป) ---- */
+function planCard(r){const im=Array.isArray(r.images)?r.images:[];return `<article class="gc pc"><div class="row"><div class="btns">${cell('type',r.type,r,'plan')}${cell('status',r.status,r,'plan')}</div><span class="sub">${r.date?fdt(r.date):''}</span></div><h3>${esc(r.title)}</h3>${r.target?`<div class="sub">เป้าหมาย: ${esc(r.target)}</div>`:''}${r.note?`<p class="pn">${esc(r.note)}</p>`:''}${im.length?`<div class="pim n${Math.min(im.length,3)}">${im.map((u,i)=>`<button type="button" class="pi" data-a="img" data-t="plans" data-id="${r.id}" data-i="${i}" aria-label="ดูรูปเต็ม"><img src="${u}" alt="รูปแผน ${i+1}" loading="lazy"></button>`).join('')}</div>`:''}<div class="btns"><button class="ib" data-a="edit" data-t="plan" data-id="${r.id}" aria-label="แก้ไข">${ic('edit',16)}</button><button class="ib d" data-a="del" data-t="plans" data-id="${r.id}" aria-label="ลบ">${ic('trash',16)}</button></div></article>`}
+
+/* ---- ดูรูปเต็ม (lightbox) ---- */
+function gallery(t,id,i){const r=(D[t]||[]).find(x=>x.id==id);if(!r||!r.images||!r.images.length)return;GL={im:r.images,i:Math.min(Math.max(i||0,0),r.images.length-1)};glRender()}
+function glRender(){const n=GL.im.length;$('modal').innerHTML=`<div class="bk lb" data-a="close"><div class="lbh"><span>${GL.i+1} / ${n}</span><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div><img class="lbi" src="${GL.im[GL.i]}" alt="รูปที่ ${GL.i+1}">${n>1?`<button type="button" class="ib lbn l" data-a="glp" aria-label="ก่อนหน้า">${ic('cl')}</button><button type="button" class="ib lbn r" data-a="gln" aria-label="ถัดไป">${ic('cr')}</button>`:''}</div>`}
+(()=>{let x0=null;document.addEventListener('touchstart',e=>{x0=GL&&e.touches.length===1&&e.target.closest&&e.target.closest('.lb')?e.touches[0].clientX:null},{passive:true});document.addEventListener('touchend',e=>{if(x0==null||!GL)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50){GL.i=(GL.i+(dx<0?1:-1)+GL.im.length)%GL.im.length;glRender()}},{passive:true})})();
+
+/* ---- กราฟเส้น: กดค้างเพื่อดูจำนวนเงิน ---- */
+(()=>{let h=null,tm=0,sup=0;
+const show=(svg,cx)=>{if(!LC)return;const r=svg.getBoundingClientRect(),x=(cx-r.left)/r.width*LC.W;let bi=0,bd=1e9;LC.xs.forEach((v,i)=>{const d=Math.abs(v-x);if(d<bd){bd=d;bi=i}});const p=LC.pts[bi],w=svg.parentNode,l=svg.querySelector('.cx'),c=svg.querySelector('.cd'),t=w.querySelector('.lct');w.classList.add('on');l.setAttribute('x1',LC.xs[bi]);l.setAttribute('x2',LC.xs[bi]);c.setAttribute('cx',LC.xs[bi]);c.setAttribute('cy',LC.ys[bi]);t.innerHTML=`<span>${esc(p.l)}${p.d?' · '+fdt(p.d):''}</span><b class="${sgn(p.v)}">${sm(p.v)}</b>`;t.style.left=Math.min(80,Math.max(20,LC.xs[bi]/LC.W*100))+'%'};
+const off=()=>{document.querySelectorAll('.lcw.on').forEach(w=>w.classList.remove('on'))};
+document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('.lcs');if(!svg||!LC)return;clearTimeout(tm);h={svg,id:e.pointerId,x:e.clientX,y:e.clientY,on:false};tm=setTimeout(()=>{if(!h)return;h.on=true;try{svg.setPointerCapture(h.id)}catch(_){}show(svg,h.x);if(navigator.vibrate)navigator.vibrate(8)},350)});
+document.addEventListener('pointermove',e=>{if(!h||e.pointerId!==h.id)return;if(!h.on){if(Math.hypot(e.clientX-h.x,e.clientY-h.y)>10){clearTimeout(tm);h=null}return}h.x=e.clientX;show(h.svg,e.clientX)});
+const end=e=>{if(!h||e.pointerId!==h.id)return;clearTimeout(tm);if(h.on){sup=Date.now()+450;off()}h=null};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+document.addEventListener('touchmove',e=>{if(h&&h.on&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.lcs'))e.preventDefault()});
+document.addEventListener('click',e=>{if(Date.now()<sup){e.stopPropagation();e.preventDefault()}},true);
+})();
+
+/* ---- actions เพิ่มเติม ---- */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;try{
+if(a==='avedit')avEdit(b.dataset.s);
+else if(a==='crrot'&&CR){CR.r=((CR.r+ +b.dataset.d+180)%360+360)%360-180;crSync();crPaint()}
+else if(a==='crsave')await avSave();
+else if(a==='crdel'){if(confirm('ลบรูปหุ้นนี้?'))await avDel()}
+else if(a==='fp'){FP=b.dataset.k;render()}
+else if(a==='glp'&&GL){GL.i=(GL.i-1+GL.im.length)%GL.im.length;glRender()}
+else if(a==='gln'&&GL){GL.i=(GL.i+1)%GL.im.length;glRender()}
+}catch(x){notify('ทำรายการไม่สำเร็จ: '+x.message)}});
+
+let CH=null,sp=null,pImgs=[];
+const isGold=r=>{const k=String(r.symbol||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return k==='XAUUSD'||k==='XAU'||k==='GOLD'};
+const sm=x=>(x>0?'+':x<0?'−':'')+money(Math.abs(x));
+const cp=x=>{const a=Math.abs(x);return(x<0?'−':'')+(a>=1e4?(a/1e3).toFixed(0)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':Math.round(a))};
+function barChart(o){const{id,labels,series}=o,nb=labels.length,ns=series.length,slot=46,BASE=572,W=Math.max(nb*slot+20,BASE),off=(W-(nb*slot+20))/2,top=32,bot=208,hh=bot-top,all=series.flatMap(x=>x.v),mp=Math.max(0,...all),mn=Math.max(0,...all.map(x=>-x)),tot=(mp+mn)||1,Z=top+mp/tot*hh,u=hh/tot,bw=Math.max(6,Math.min(26,(slot-10-(ns-1)*3)/ns)),gw=ns*bw+(ns-1)*3,step=1,showV=true;CH={...o,sel:o.sel??nb-1};let defs='',g='';
+series.forEach((x,j)=>{const cn=x.cn||x.c;defs+=`<linearGradient id="${id}p${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shd(x.c,.28)}" stop-opacity=".95"/><stop offset=".45" stop-color="${x.c}" stop-opacity=".78"/><stop offset="1" stop-color="${shd(x.c,-.4)}" stop-opacity=".3"/></linearGradient><linearGradient id="${id}n${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shd(cn,-.4)}" stop-opacity=".3"/><stop offset=".55" stop-color="${cn}" stop-opacity=".78"/><stop offset="1" stop-color="${shd(cn,.28)}" stop-opacity=".95"/></linearGradient>`});
+for(let i=0;i<nb;i++){const sx=10+off+i*slot,x0=sx+(slot-gw)/2;let b='';series.forEach((x,j)=>{const val=x.v[i],h=val?Math.max(Math.abs(val)*u,3):0,bx=x0+j*(bw+3),neg=val<0,col=neg?(x.cn||x.c):x.c;if(val){b+=`<rect class="b${neg?' n':''}" x="${bx.toFixed(1)}" y="${(neg?Z:Z-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6,bw/2).toFixed(1)}" fill="url(#${id}${neg?'n':'p'}${j})" stroke="${shd(col,.35)}" stroke-opacity=".7" stroke-width="1" style="--d:${(.1+Math.min(i*.035,.7)+j*.05).toFixed(2)}s"/><rect class="b gx${neg?' n':''}" x="${(bx+1.6).toFixed(1)}" y="${((neg?Z:Z-h)+1.5).toFixed(1)}" width="${Math.max(2,bw*.38).toFixed(1)}" height="${Math.max(0,h-3).toFixed(1)}" rx="${Math.min(4,bw/3).toFixed(1)}" fill="url(#${id}s)" pointer-events="none" style="--d:${(.1+Math.min(i*.035,.7)+j*.05).toFixed(2)}s"/>`;if(showV)b+=`<text class="vl" x="${(bx+bw/2).toFixed(1)}" y="${(neg?Z+h+11:Z-h-5).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="rgba(255,255,255,.85)" style="--d:${(.5+Math.min(i*.035,.7)).toFixed(2)}s">${cp(val)}</text>`}});
+g+=`<g class="m${i===CH.sel?' sel':''}" data-a="bar" data-i="${i}"><rect class="hl" x="${sx}" y="4" width="${slot}" height="${bot+34-4}" rx="10"/>${b}${i%step?'':`<text x="${(sx+slot/2).toFixed(1)}" y="${bot+26}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.62)">${esc(labels[i])}</text>`}</g>`}
+return `<svg class="cg" viewBox="0 0 ${W} 248" style="width:${(W/BASE*100).toFixed(2)}%;min-width:${Math.round(W/BASE*480)}px" role="img" aria-label="${esc(o.aria||'')}"><defs>${defs}<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><line x1="10" x2="${W-10}" y1="${Z.toFixed(1)}" y2="${Z.toFixed(1)}" stroke="rgba(255,255,255,.25)"/>${all.some(x=>x)?'':`<text x="${W/2}" y="110" text-anchor="middle" font-size="13" fill="rgba(255,255,255,.55)">ยังไม่มีข้อมูลในช่วงนี้</text>`}${g}</svg>`}
+const cdet=(c,i)=>`<b>${esc(c.tips[i])}</b>`+c.series.map(x=>`<span class="dt"><i style="background:${x.v[i]<0?(x.cn||x.c):x.c}"></i>${esc(x.n)} <b class="${x.v[i]>0?'pos':x.v[i]<0?'neg':''}">${sm(x.v[i])}</b></span>`).join('')+(c.ex&&c.ex[i]?`<span class="sub">${esc(c.ex[i])}</span>`:'');
+function stockCalc(src){const tx=(src||D.stockTransactions).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id),P={},R=[],H=[];let buy=0,sell=0,scost=0,spl=0;for(const r of tx){const sy=String(r.symbol||'').trim(),k=sy.toUpperCase();if(!k)continue;const p=P[k]||(P[k]={sym:sy,name:'',qty:0,cost:0,rpl:0,rcost:0,rproc:0,sold:0});p.sym=sy;if(r.name)p.name=r.name;const q=+r.quantity||0,pr=+r.price||0;if(r.type==='ซื้อ'){p.qty+=q;p.cost+=q*pr;buy+=q*pr;H.push({id:r.id,date:r.date,sym:p.sym,type:'ซื้อ',qty:q,price:pr,cost:q*pr,pnl:null})}else if(r.type==='ขาย'){const sq=Math.min(q,p.qty);if(sq>0){const cps=p.cost/p.qty,c=sq*cps,pl=sq*pr-c;p.qty-=sq;p.cost-=c;p.rpl+=pl;p.rcost+=c;p.rproc+=sq*pr;p.sold+=sq;sell+=sq*pr;scost+=c;spl+=pl;if(p.qty<1e-9){p.qty=0;p.cost=0}R.push({date:r.date,pnl:pl});H.push({id:r.id,date:r.date,sym:p.sym,type:'ขาย',qty:sq,price:pr,cps,cost:c,pnl:pl})}}}return{P:Object.values(P),R,H,buy,sell,sc:scost,sp:spl}}
+function cash(){const f=t=>D.finance.filter(r=>r.type===t).reduce((s,r)=>s+(+r.amount||0),0),sc=stockCalc(),c={inc:f('รายรับ'),dep:f('ฝากเงิน'),div:f('ปันผล'),exp:f('รายจ่าย'),wd:f('ถอนเงิน'),tf:f('โอน'),tp:D.trades.reduce((s,r)=>s+(+r.pnl||0),0),buy:sc.buy,sell:sc.sell,sc:sc.sc,spl:sc.sp};c.total=c.inc+c.dep+c.div+c.tp+c.sc+c.spl-c.exp-c.wd-c.tf-c.buy;return c}
+const heldQty=(sym,ex)=>{const k=String(sym).toUpperCase(),p=stockCalc(D.stockTransactions.filter(r=>r.id!==ex)).P.find(x=>x.sym.toUpperCase()===k);return p?p.qty:0};
+const NC={'ภาพรวม':'#ff8a1f','เทรดทองคำ':'#f5c542','พอร์ตหุ้น':'#6cb2eb','การเงิน':'#4fd08a','ปฏิทินและบันทึก':'#ffb26b','สถิติ':'#ff7a7a','แผนการลงทุน':'#4fd1c5','ข่าวและข้อมูลตลาด':'#5ec8e5','เชื่อมต่อ AI':'#b794f4','ตั้งค่า':'#a3a9b3'};
+const tc=x=>{let h=0;for(const c of String(x))h=(h*31+c.charCodeAt(0))%360;return 'hsl('+h+' 85% 68%)'};
+function holdings(det){const P=stockCalc().P.sort((a,b)=>(b.qty>0)-(a.qty>0)||b.cost-a.cost||Math.abs(b.rpl)-Math.abs(a.rpl));if(!P.length)return `<div class='empty'>${ic('candle',24)}ยังไม่มีหุ้นในพอร์ต</div>`;return `<ul class='hd${det?' hdw':''}'>${P.map(p=>{const held=p.qty>0,pc=p.rcost?p.rpl/p.rcost*100:null,sy=esc(p.sym);return `<li class='sw'><div class='swi'><div class='swc' tabindex='0' aria-label='${sy} เลื่อนซ้ายหรือกด Enter เพื่อซื้อเพิ่มหรือขาย'>${av(p.sym)}<div class='tx'><b>${sy}</b>${p.name?`<small>${esc(p.name)}</small>`:''}${held?`<small>${+p.qty.toFixed(4)} หุ้น · เฉลี่ย ${money(p.cost/p.qty)}</small>`:''}${pxLine(p,held)}${det&&p.sold?`<small>ขายแล้ว ${+p.sold.toFixed(4)} หุ้น</small>`:''}</div><div class='rt'><b>${held?money(p.cost):'ขายหมดแล้ว'}</b>${det&&held?`<small>ต้นทุนรวม</small>`:''}${pc==null?`<small>ยังไม่มีการขาย</small>`:`<small class='${p.rpl>=0?'pos':'neg'}'>${sm(p.rpl)} (${pc>=0?'+':'−'}${Math.abs(pc).toFixed(2)}%)</small>`}</div></div><div class='swa'><button class='sec sm' tabindex='-1' data-a='more' data-s='${sy}'>${ic('more',16)} เพิ่มเติม</button></div></div></li>`}).join('')}</ul><div class='btns'><button class='sec sm' data-a='pxall'>${ic('refr',15)} รีเฟรชราคา</button></div><p class='sub'>เลื่อนรายการไปทางซ้าย แล้วกด "เพิ่มเติม" เพื่อซื้อหุ้นเพิ่มหรือขายหุ้น · จำนวนเงิน = ต้นทุนหุ้นที่ยังถืออยู่ · กำไร/ขาดทุน คิดจากหุ้นที่ขายแล้ว (ต้นทุนเฉลี่ย)</p>`}
+function more(sym){const k=String(sym).toUpperCase(),p=stockCalc().P.find(x=>x.sym.toUpperCase()===k);if(!p)return;document.querySelectorAll('.sw.open').forEach(x=>swSet(x,false));const sy=esc(p.sym);$('modal').innerHTML=`<div class="bk" data-a="close"><div class="mod sheet"><div class="row"><div class="row2"><button type="button" class="avb" data-a="avedit" data-s="${sy}" aria-label="เปลี่ยนรูปหุ้น">${av(p.sym,"lg")}<span class="cam">${ic("camera",12)}</span></button><div><b>${sy}</b>${p.name?`<div class="sub">${esc(p.name)}</div>`:''}</div></div><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div><p class="sub">${p.qty>0?`ถืออยู่ ${+p.qty.toFixed(4)} หุ้น · ต้นทุนเฉลี่ย ${money(p.cost/p.qty)}`:'ขายหมดแล้ว'}</p>${pxSheet(p.sym)}<div class="btns"><button class="pri" data-a="buymore" data-s="${sy}">${ic('plus')} ซื้อหุ้นเพิ่ม</button><button class="sec" data-a="sell" data-s="${sy}" ${p.qty>0?'':'disabled'}>${ic('arrowdown')} ขายหุ้น</button><button class="sec" data-a="avedit" data-s="${sy}">${ic('camera',16)} เปลี่ยนรูปหุ้น</button><button class="sec" data-a="lkedit" data-s="${sy}">${ic('link',16)} ลิงก์/ราคา</button>${lkA(p.sym)}</div></div></div>`}
+function tradeModal(kind,sym){const buy=kind==='buy',k=String(sym||'').toUpperCase(),p=stockCalc().P.find(x=>x.sym.toUpperCase()===k),hq=p?p.qty:0,hc=p?p.cost:0,lock=!!p;pImgs=[];$('modal').innerHTML=`<div class="bk" data-a="close"><form class="mod" id="tf" data-type="stock" data-q="${hq}" data-c="${hc}" data-k="${buy?'b':'s'}"><div class="row"><h3>${buy?(lock?'ซื้อหุ้นเพิ่ม':'ซื้อหุ้นใหม่'):'ขายหุ้น'}</h3><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div><input type="hidden" name="type" value="${buy?'ซื้อ':'ขาย'}">${lock?`<p class="sub">ถืออยู่ ${+hq.toFixed(4)} หุ้น · ต้นทุนเฉลี่ย ${hq>0?money(hc/hq):'—'}</p>`:''}<div class="grid"><label>วันที่<input name="date" type="date" required value="${today()}"></label><label>ตัวย่อหุ้น<input name="symbol" type="text" required placeholder="AAPL" value="${esc(p?p.sym:'')}" ${lock?'readonly':''}></label><label class="wide">ชื่อหุ้น (เต็ม)<input name="name" type="text" placeholder="Apple Inc." value="${esc(p?p.name:'')}"></label><label>${buy?'จำนวนที่ซื้อ':'จำนวนที่ขาย'}<input name="quantity" type="number" required inputmode="decimal" step="any" min="0" ${buy?'':`max="${+hq.toFixed(8)}"`} placeholder="0"></label><label>ราคาต่อหุ้น USD<input name="price" type="number" required inputmode="decimal" step="any" min="0" placeholder="0.00"></label><label class="wide">หมายเหตุ<input name="note" type="text"></label><div class="wide ip"><span class="sub">แนบรูปภาพ (สูงสุด 6 รูป)</span><div id="ipv" class="thumbs"></div><div><label class="sec">${ic('plus')} เพิ่มรูป<input type="file" id="pf" accept="image/*" multiple hidden></label></div></div></div><div class="card" id="tpv"><p>กรอกจำนวนและราคาเพื่อดูผลลัพธ์</p></div><button class="pri" type="submit">${ic('save')} ${buy?'ยืนยันซื้อ':'ยืนยันขาย'}</button></form></div>`;thumbs()}
+function tpv(f){const e=$('tpv');if(!e)return;const q=+f.elements.quantity.value||0,pr=+f.elements.price.value||0,hq=+f.dataset.q,hc=+f.dataset.c,tot=q*pr;let t;if(!q)t='กรอกจำนวนและราคาเพื่อดูผลลัพธ์';else if(f.dataset.k==='b'){const nq=hq+q,nc=hc+tot;t='ใช้เงินสด '+money(tot)+'\nต้นทุนเฉลี่ยใหม่ '+money(nc/nq)+' ต่อหุ้น'+(hq>0?' (เดิม '+money(hc/hq)+')':'')+'\nจำนวนหลังซื้อ '+(+nq.toFixed(4))+' หุ้น'}else{const av=hq>0?hc/hq:0,pl=q*(pr-av);t='คืนเงินต้น '+money(q*av)+'\nรวมได้เงินสด '+money(tot)+'\n'+(pl>=0?'กำไร ':'ขาดทุน ')+money(Math.abs(pl))+(av?' ('+((pr/av-1)*100).toFixed(2)+'%)':'')+(q>hq+1e-9?'\nเกินจำนวนที่ถืออยู่':'\nคงเหลือ '+(+(hq-q).toFixed(4))+' หุ้น')}e.firstElementChild.textContent=t}
+async function resetAll(){await db.transaction('rw',...T.map(t=>db[t]),db.stockMeta,async()=>{for(const t of T)await db[t].clear();await db.stockMeta.clear()});AV={};sp=null;CH=null;q='';jd=today();await load()}
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),pd=x=>{const[a,b,c]=String(x).split('-').map(Number);return new Date(a,b-1,c)};
+const mon=d=>{const k=(d.getDay()+6)%7;return new Date(d.getFullYear(),d.getMonth(),d.getDate()-k)};
+const nx=(d,g)=>g==='day'?new Date(d.getFullYear(),d.getMonth(),d.getDate()+1):g==='week'?new Date(d.getFullYear(),d.getMonth(),d.getDate()+7):g==='month'?new Date(d.getFullYear(),d.getMonth()+1,1):new Date(d.getFullYear()+1,0,1);
+const bk=(x,g)=>g==='day'?x:g==='week'?ymd(mon(pd(x))):g==='month'?x.slice(0,7):x.slice(0,4);
+function buckets(g,f,t){const o=[],e=pd(t);let d=pd(f);if(g==='week')d=mon(d);else if(g==='month')d=new Date(d.getFullYear(),d.getMonth(),1);else if(g==='year')d=new Date(d.getFullYear(),0,1);while(d<=e&&o.length<=400){o.push(d);d=nx(d,g)}return o}
+const bl=(d,g,my)=>g==='day'||g==='week'?d.getDate()+'/'+(d.getMonth()+1):g==='month'?MS[d.getMonth()]+(my?' '+String(d.getFullYear()).slice(2):''):String(d.getFullYear());
+const btip=(d,g)=>{const f=x=>x.getDate()+' '+MS[x.getMonth()]+' '+x.getFullYear();return g==='day'?f(d):g==='week'?'สัปดาห์ '+f(d)+' – '+f(new Date(d.getFullYear(),d.getMonth(),d.getDate()+6)):g==='month'?MS[d.getMonth()]+' '+d.getFullYear():'ปี '+d.getFullYear()};
+function preset(g){const t=new Date(),y=t.getFullYear();let f=new Date(y,0,1),e=ymd(t);if(g==='day')f=new Date(y,t.getMonth(),t.getDate()-29);else if(g==='week')f=new Date(y,t.getMonth(),t.getDate()-83);else if(g==='month')e=y+'-12-31';else{const ds=D.trades.filter(isGold).map(r=>r.date).filter(Boolean).sort();if(ds.length)f=pd(ds[0])}return{g,from:ymd(f),to:e}}
+function tstat(tr){const pl=tr.reduce((s,r)=>s+(+r.pnl||0),0),w=tr.filter(r=>+r.pnl>0).length,gp=tr.filter(r=>+r.pnl>0).reduce((s,r)=>s+ +r.pnl,0),gl=Math.abs(tr.filter(r=>+r.pnl<0).reduce((s,r)=>s+ +r.pnl,0));return{pl,n:tr.length,wr:tr.length?(w/tr.length*100).toFixed(1)+'%':'—',pf:gl?(gp/gl).toFixed(2):gp>0?'∞':'—'}}
+function statsPage(){const S=sp||(sp=preset('month')),GN={day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน',year:'รายปี'},gt=D.trades.filter(isGold),ot=D.trades.length-gt.length,tr=gt.filter(r=>r.date&&r.date>=S.from&&r.date<=S.to),st=tstat(tr),bs=buckets(S.g,S.from,S.to),fd=x=>pd(x).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});let ch;
+if(!bs.length)ch=`<div class="empty">${ic('chart',28)}ช่วงวันที่ไม่ถูกต้อง</div>`;else if(bs.length>400)ch=`<div class="warn">ช่วงวันที่ยาวเกินไปสำหรับมุมมอง${GN[S.g]} เลือกมุมมองที่ใหญ่ขึ้นหรือลดช่วงวันที่</div>`;else{const my=bs[0].getFullYear()!==bs[bs.length-1].getFullYear(),ix={},v=bs.map(()=>0),c=bs.map(()=>0);bs.forEach((d,i)=>ix[bk(ymd(d),S.g)]=i);tr.forEach(r=>{const i=ix[bk(r.date,S.g)];if(i!=null){v[i]+=+r.pnl||0;c[i]++}});let sel=bs.length-1;for(let i=sel;i>=0;i--)if(c[i]){sel=i;break}
+const svg=barChart({id:'st',aria:'กำไรขาดทุน XAUUSD '+GN[S.g],labels:bs.map(d=>bl(d,S.g,my)),tips:bs.map(d=>btip(d,S.g)),ex:c.map(x=>x+' ออเดอร์'),sel,series:[{n:'กำไร/ขาดทุน',c:'#4fd08a',cn:'#ff6b5e',v}]});ch=`<div class="chart">${svg}</div><div id="cd" class="cdet">${cdet(CH,CH.sel)}</div>`}
+return `<div class="warn">นับเฉพาะเทรดทองคำ XAUUSD${ot?` · ไม่รวม ${ot} ออเดอร์ของสินทรัพย์อื่น`:''}</div><div class="panel"><div class="row"><h3>ช่วงเวลา</h3><div class="seg" role="group" aria-label="มุมมองกราฟ">${Object.keys(GN).map(k=>`<button class="${S.g===k?'on':''}" data-a="sg" data-g="${k}">${GN[k]}</button>`).join('')}</div></div><div class="btns"><label class="dl">ตั้งแต่ <input type="date" id="sf" value="${S.from}"></label><label class="dl">ถึง <input type="date" id="st" value="${S.to}"></label></div></div><div class="mets">${met('ออเดอร์ XAUUSD',st.n)+met('Win Rate',st.wr)+met('Profit Factor',st.pf)+met('กำไร/ขาดทุน',money(st.pl))}</div><div class="panel"><div class="row"><h3>กำไร/ขาดทุน${GN[S.g]} · XAUUSD</h3><span class="sub">${fd(S.from)} – ${fd(S.to)}</span></div>${ch}</div>`}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej(Error('เปิดรูปไม่ได้'))};im.src=u})}
+function thumbs(){const e=$('ipv');if(e)e.innerHTML=pImgs.map((u,i)=>`<div class="th"><img src="${u}" alt="รูปที่ ${i+1}"><button type="button" class="ib d" data-a="rmimg" data-i="${i}" aria-label="ลบรูป">${ic('x',14)}</button></div>`).join('')}
+
+function dash(s){const v=mv(),n=D.trades.length,w=D.trades.filter(r=>+r.pnl>0).length,wr=n?w/n*100:0,mx=Math.max(1,...v.map(Math.abs)),up=s.pl>=0,k=(i,t,o,x,c,g)=>`<div class='gc kp go' data-go='${g}' tabindex='0' style='--d:${.2+i*.06}s;--c:${c}'><div class='ch2'>${ic(o,18)}</div><span>${t}</span>${x}</div>`,y=new Date().getFullYear(),sv=Array(12).fill(0);stockCalc().R.forEach(r=>{const d=new Date(r.date+'T00:00:00');if(d.getFullYear()===y)sv[d.getMonth()]+=r.pnl});const cs=barChart({id:'db',aria:'กำไรขาดทุนรายเดือน',labels:MS,tips:MS.map(m=>m+' '+y),sel:new Date().getMonth(),series:[{n:'เทรดทองคำ',c:'#f5c542',v},{n:'หุ้น (ขายแล้ว)',c:'#ff8a1f',v:sv}]});return `<div class='bento'><section class='gc hero2 go ${up?'hup':'hdn'}' data-go='เทรดทองคำ' tabindex='0' style='--d:.05s'><div class='row'><span class='sub'>กำไร/ขาดทุน เทรดสะสม</span><span class='pill2 ${up?'up':'dn'}'>${ic(up?'trend':'trenddown',13)}${n} ออเดอร์</span></div>${cu(s.pl,'m','big'+(up?'':' neg'))}${spark()}<p class='sub'>กดค้างที่กราฟเพื่อดูจำนวนเงิน ณ จุดนั้น · กราฟเริ่มจาก $0 · ไม่ใช่มูลค่าทรัพย์สินสุทธิ</p></section><section class='gc ringc go' data-go='เทรดทองคำ' tabindex='0' style='--d:.1s'><span class='sub'>Win Rate</span><div class='ringw'><svg viewBox='0 0 120 120'><defs><linearGradient id='rgd' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ff8a1f'/><stop offset='1' stop-color='#f5c542'/></linearGradient></defs><circle class='tk' cx='60' cy='60' r='56' pathLength='100' stroke-dasharray='.35 2.15'/><circle class='tr' cx='60' cy='60' r='46'/><circle class='rg' cx='60' cy='60' r='46' pathLength='100' stroke-dasharray='${wr} 100'/></svg><div class='rc'>${cu(wr,'p','big')}</div></div><p class='sub' style='text-align:center'>ชนะ ${w} จาก ${n} ออเดอร์</p></section><div class='kgrid'>${k(0,'Profit Factor','scale',`<b>${s.pf}</b>`,'#ff8a1f','เทรดทองคำ')+k(1,'จำนวนออเดอร์','list',cu(n,'n'),'#6cb2eb','เทรดทองคำ')+k(2,'ยอดซื้อหุ้นสุทธิ','dollar',cu(s.sn,'m'),'#ffb26b','พอร์ตหุ้น')+k(3,'กระแสเงินสดสุทธิ','wallet',cu(s.cf,'m'),'#4fd08a','การเงิน')}</div><section class='gc barsc' style='--d:.3s'><div class='row'><h3>กำไร/ขาดทุนรายเดือน</h3><div class='btns'><span class='lg'><i style='background:#f5c542'></i>เทรดทองคำ</span><span class='lg'><i style='background:#ff8a1f'></i>หุ้น</span></div></div><span class='sub'>ปี ${y} · หุ้นนับเฉพาะที่ขายแล้ว · แตะแท่งเพื่อดูค่า</span><div class='chart'>${cs}</div><div id='cd' class='cdet'>${cdet(CH,CH.sel)}</div></section><section class='gc actc' style='--d:.35s'><h3>หุ้นที่ลงทุน</h3>${holdings()}</section></div><p class='hint'>แตะ 2 ครั้งที่การ์ดสถิติ (กำไร/ขาดทุน, Win Rate, จำนวนออเดอร์, ยอดซื้อหุ้น ฯลฯ) เพื่อไปหน้าประวัติของรายการนั้น</p>`}
+function body(){const s=stats();switch(page){
+case 'ภาพรวม':return dash(s);
+case '_old':return `<section class="hero">${ic('trend',84)}<span class="sub">กำไร/ขาดทุน เทรดทองสะสม</span><h2 class="${s.pl<0?'neg':''}">${money(s.pl)}</h2><p class="sub">จาก ${s.n} ออเดอร์ที่บันทึกไว้ ตัวเลขมาจากข้อมูลที่กรอกเอง ไม่ใช่มูลค่าทรัพย์สินสุทธิ</p></section><div class="mets">${met('ยอดซื้อหุ้นสุทธิ',money(s.sn))+met('กระแสเงินสดสุทธิ*',money(s.cf))+met('จำนวนออเดอร์ทอง',s.n)+met('ธุรกรรมหุ้น',D.stockTransactions.length)}</div><div class="panel"><h3>กำไร/ขาดทุนรายเดือน</h3>${chart()}</div><div class="panel"><h3>กิจกรรมล่าสุด</h3>${table(D.activity.slice().sort((a,b)=>b.id-a.id).slice(0,6),['date','entity','action'],null,{empty:'ยังไม่มีกิจกรรม'})}</div>`;
+case 'เทรดทองคำ':{const rows=newest(D.trades).filter(r=>Object.entries(r).filter(e=>e[0]!=='images').map(e=>e[1]).join(' ').toLowerCase().includes(q.toLowerCase()));return bar('ประวัติการเทรด','trade')+`<div class="mets">${met('จำนวนออเดอร์',s.n)+met('กำไร/ขาดทุน',money(s.pl))+met('Win Rate',s.wr)+met('Profit Factor',s.pf)}</div>`+table(rows,['date','symbol','direction','entry','exit','lot','strategy','pnl','images'],'trade',{search:1})}
+case 'พอร์ตหุ้น':{const sc=stockCalc(),pos=sc.P.filter(p=>p.qty>0),hc=pos.reduce((a,p)=>a+p.cost,0),rp=sc.P.reduce((a,p)=>a+p.rpl,0);return `<div class="panel"><div class="row"><h3>หุ้นที่ลงทุน</h3><button class="pri" data-a="buynew">${ic('plus')} ซื้อหุ้นใหม่</button></div>${holdings(1)}</div><div class="mets">${met('ต้นทุนหุ้นที่ถืออยู่',money(hc),' data-dbl="hist" tabindex="0" role="button" aria-label="ต้นทุนหุ้นที่ถืออยู่ แตะ 2 ครั้งเพื่อดูประวัติ"')+met('กำไร/ขาดทุนที่ขายแล้ว',sm(rp))+met('หุ้นที่ถืออยู่',pos.length)+met('จำนวนธุรกรรม',D.stockTransactions.length)}</div>`+bar('ประวัติธุรกรรมหุ้น','stock')+`<p class="hint">แตะ 2 ครั้งที่การ์ด "ต้นทุนหุ้นที่ถืออยู่" เพื่อดูประวัติซื้อ-ขาย กำไร/ขาดทุนรายตัว และสัดส่วนการลงทุน · ซื้อหุ้นถือเป็นเงินออกตามเงินที่ลงทุน เมื่อขายจะคืนเงินต้นเข้ากระแสเงินสด แล้วกำไร/ขาดทุนแยกอีกบรรทัด · คำนวณจากราคาที่บันทึก ไม่ใช่มูลค่าตลาด ปันผลให้บันทึกในหน้าการเงิน</p>`+table(newest(D.stockTransactions),['date','symbol','name','type','quantity','price','images','note'],'stock',{lb:{symbol:'ตัวย่อ'}})}
+case 'การเงิน':{const c=cash(),row=(l,v)=>`<li><div class="tx"><b>${l}</b></div><div class="rt"><b class="${v>0?'pos':v<0?'neg':''}">${sm(v)}</b></div></li>`;return bar('รายรับ รายจ่าย และเงินโอน','finance')+`<div class="mets">${met('กระแสเงินสดสุทธิ',money(s.cf))+met('จำนวนรายการ',D.finance.length)}</div><div class="panel"><h3>ที่มาของกระแสเงินสด</h3><ul class="hd">${row('รายรับ',c.inc)+row('ฝากเงิน',c.dep)+row('ปันผล',c.div)+row('กำไร/ขาดทุนจากการเทรด',c.tp)+row('ซื้อหุ้น (เงินที่ลงทุน)',-c.buy)+row('ขายหุ้น: คืนเงินต้น (ต้นทุน)',c.sc)+row('ขายหุ้น: กำไร/ขาดทุน',c.spl)+row('รายจ่าย',-c.exp)+row('ถอนเงิน',-c.wd)+row('โอน',-c.tf)}</ul><p class="hint">กระแสเงินสดสุทธิ = รายรับ + ฝากเงิน + ปันผล + กำไร/ขาดทุนเทรด + เงินต้นจากขายหุ้น + กำไร/ขาดทุนจากขายหุ้น − ซื้อหุ้น − รายจ่าย − ถอนเงิน − โอน</p></div>`+finCharts(c)+table(newest(D.finance),['date','type','category','amount','note'],'finance')}
+case 'ปฏิทินและบันทึก':{const js=D.journals.filter(r=>r.date===jd);return `<div class="panel"><div class="row"><div><h3>บันทึกประจำวัน</h3><p>เลือกวันที่เพื่อดูและแก้ไข</p></div><input type="date" id="jd" value="${jd}"></div><div><button class="pri" data-a="add" data-t="journal">${ic('plus')} เพิ่มบันทึก</button></div>${js.map(r=>`<article class="card"><b>${esc(r.title)}</b><p>${esc(r.content)}</p><div class="btns"><button class="ib" data-a="edit" data-t="journal" data-id="${r.id}" aria-label="แก้ไข">${ic('edit',16)}</button><button class="ib d" data-a="del" data-t="journals" data-id="${r.id}" aria-label="ลบ">${ic('trash',16)}</button></div></article>`).join('')||'<div class="empty">'+ic('book',28)+'ยังไม่มีบันทึกในวันที่เลือก</div>'}</div>`}
+case 'สถิติ':return statsPage();
+case 'แผนการลงทุน':{const ps=newest(D.plans);return bar('แผนการลงทุน','plan')+(ps.length?`<div class="plg">${ps.map(planCard).join('')}</div>`:`<div class="empty">${ic('flag',28)}ยังไม่มีแผนการลงทุน</div>`)}
+case 'ข่าวและข้อมูลตลาด':return `<div class="panel"><h3>ผู้ให้บริการข้อมูลตลาด</h3><p>ยังไม่ได้ตั้งค่าผู้ให้บริการราคาและข่าว</p><div class="warn">สถานะ: ยังไม่เชื่อมต่อ ไม่มีการสร้างราคาหรือข่าวจำลอง</div><p>ต้องมี Backend สำหรับเชื่อมต่อผู้ให้บริการและเก็บ API Key อย่างปลอดภัย</p></div>`;
+case 'เชื่อมต่อ AI':return aiView();
+case 'ตั้งค่า':{const dl=newest(D.activity.filter(r=>r.action==='SOFT_DELETE'));return `<div class="panel"><h3>สำรองและกู้คืนข้อมูล</h3><p>ข้อมูลเก็บใน IndexedDB ของเบราว์เซอร์บนอุปกรณ์นี้ Safari อาจล้างข้อมูลถ้าไม่ได้เปิดเว็บนาน จึงควรสำรองเป็นประจำ</p><div class="btns"><button class="pri" data-a="exp" data-n="my-investment-hub-backup.json">${ic('dl')} สำรองข้อมูลทั้งหมด</button><label class="sec">${ic('ul')} กู้คืนจาก JSON<input type="file" id="imp" accept="application/json,.json" hidden></label></div><div class="warn">การกู้คืนจะแทนที่ข้อมูลในตารางที่อยู่ในไฟล์สำรอง ควรสำรองข้อมูลปัจจุบันก่อน</div></div>${ghPanel()}<div class="panel"><h3>ประวัติรายการที่ลบ</h3>${dl.map(r=>`<div class="card"><b>${TN[r.entity]||esc(r.entity)}</b><p>${new Date(r.date).toLocaleString('th-TH')}</p><button class="sec" data-a="restore" data-id="${r.id}">${ic('undo',16)} กู้คืนรายการ</button></div>`).join('')||'<div class="empty">'+ic('trash',28)+'ไม่มีรายการที่ถูกลบ</div>'}</div><div class="panel"><h3>เริ่มต้นใหม่</h3><p>ลบข้อมูลทั้งหมดในแอปนี้ ได้แก่ เทรดทอง ธุรกรรมหุ้น การเงิน บันทึก แผนการลงทุน และประวัติการลบ แล้วเริ่มใหม่จากศูนย์</p><div class="warn">ลบแล้วกู้คืนไม่ได้ ควรกดสำรองข้อมูลก่อน</div><div><button class="sec dg" data-a="reset">${ic('trash')} รีเซ็ตข้อมูลทั้งหมด</button></div></div>`}}}
+function render(){const f=document.activeElement,fid=f&&f.id,pos=f&&f.selectionStart;$('side').innerHTML=PAGES.map(p=>`<button class="nav ${p===page?'on':''}" data-a="nav" data-p="${p}" data-tip="${p}" aria-label="${p}" style="--c:${NC[p]}">${ic(PI[p],22)}<span>${p}</span></button>`).join('')+`<div class="loc">${ic('shieldok',15)}ข้อมูลเก็บในอุปกรณ์</div>`;$('main').innerHTML=`<header class="top"><div class="row2"><div class="ch" style="--c:${NC[page]}">${ic(PI[page],22)}</div><div><div class="sub">เทรดและการเงินส่วนตัว</div><h1>${page}</h1></div></div></header>`+body();document.body.toggleAttribute('data-still',fid==='q');[...$('main').children].forEach((c,i)=>c.style.setProperty('--d',i*.06+'s'));countUp();{const cc=document.querySelector('.chart'),cm=cc&&cc.querySelector('.m.sel');if(cm)cc.scrollLeft=Math.max(0,cm.getBoundingClientRect().left-cc.getBoundingClientRect().left+cc.scrollLeft-cc.clientWidth/2)}if(fid==='q'){const e=$('q');e.focus();e.setSelectionRange(pos,pos)}}
+function modal(type,rec){const s=SC[type],v={date:type==='journal'?jd:today(),...(rec||{})};pImgs=[...(rec&&rec.images||[])];$('modal').innerHTML=`<div class="bk" data-a="close"><form class="mod" id="f" data-type="${type}" data-id="${rec?rec.id:''}"><div class="row"><h3>${rec?'แก้ไข':'เพิ่ม'} ${s.n}</h3><button type="button" class="ib" data-a="close2" data-tip="ปิด" aria-label="ปิด">${ic('x')}</button></div><div class="grid">${s.f.map(([k,l,t,x])=>{const r=s.r.includes(k)?'required':'',val=esc(v[k]??'');let sl='';if(t==='select'){const c=x.find(o=>o.toLowerCase()===String(v[k]??'').toLowerCase())||v[k],ol=c&&!x.includes(c)?[...x,c]:x;sl=`<select name="${k}" ${r}><option value="">เลือก</option>${ol.map(o=>`<option ${c===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`}return `<label class="${t==='textarea'?'wide':''}">${l}${t==='select'?sl:t==='textarea'?`<textarea name="${k}">${val}</textarea>`:`<input name="${k}" type="${t}" ${r} ${t==='number'?`inputmode="decimal" step="any" ${k==='pnl'?'':'min="0"'}`:''} placeholder="${x||''}" value="${val}">`}</label>`}).join('')}${s.img?`<div class="wide ip"><span class="sub">แนบรูปภาพ (สูงสุด 6 รูป)</span><div id="ipv" class="thumbs"></div><div><label class="sec">${ic('plus')} เพิ่มรูป<input type="file" id="pf" accept="image/*" multiple hidden></label></div></div>`:''}</div><button class="pri" type="submit">${ic('save')} บันทึกข้อมูล</button></form></div>`;thumbs()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='close'&&e.target!==b)return;try{if(a==='nav'){const m=$('main');m.classList.add('out');await new Promise(r=>setTimeout(r,180));page=b.dataset.p;q='';m.classList.remove('out');render()}else if(a==='bar'){document.querySelectorAll('.cg .m').forEach(x=>x.classList.toggle('sel',x===b));if(CH){CH.sel=+b.dataset.i;const d=$('cd');if(d)d.innerHTML=cdet(CH,CH.sel)}}else if(a==='sg'){const g=b.dataset.g;sp=sp&&sp.c?{...sp,g}:preset(g);render()}else if(a==='img')gallery(b.dataset.t,b.dataset.id,+b.dataset.i);else if(a==='rmimg'){pImgs.splice(+b.dataset.i,1);thumbs()}else if(a==='add')modal(b.dataset.t);else if(a==='edit'){const t=SC[b.dataset.t].t;modal(b.dataset.t,D[t].find(r=>r.id==b.dataset.id))}else if(a==='close'||a==='close2')$('modal').innerHTML='';else if(a==='del'){if(!confirm('ยืนยันลบรายการนี้?'))return;await del(b.dataset.t,+b.dataset.id);await load();notify('ลบแล้ว กู้คืนได้ในหน้าตั้งค่า')}else if(a==='restore'){await restore(+b.dataset.id);await load();notify('กู้คืนเรียบร้อย')}else if(a==='more')more(b.dataset.s);else if(a==='buymore')tradeModal('buy',b.dataset.s);else if(a==='buynew')tradeModal('buy','');else if(a==='sell')tradeModal('sell',b.dataset.s);else if(a==='reset'){if(!confirm('ต้องการรีเซ็ตข้อมูลทั้งหมดและเริ่มใหม่หรือไม่?\n\nข้อมูลทุกอย่างในแอปนี้จะถูกลบ'))return;if(!confirm('ยืนยันอีกครั้ง: ข้อมูลทั้งหมดจะถูกลบถาวรและกู้คืนไม่ได้ ควรสำรองข้อมูลก่อน\n\nลบทั้งหมดเลยหรือไม่?'))return;await resetAll();notify('รีเซ็ตข้อมูลทั้งหมดแล้ว เริ่มต้นใหม่')}else if(a==='exp'){const j=await exportDb(),u=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=b.dataset.n;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);notify('ส่งออกข้อมูลแล้ว')}}catch(x){notify('ทำรายการไม่สำเร็จ: '+x.message)}});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,type=f.dataset.type,s=SC[type],rec={};for(const[k,v]of new FormData(f)){if(NUM.includes(k)){const n=v===''?0:Number(v);if(!Number.isFinite(n)||(n<0&&k!=='pnl'))return notify('กรุณาตรวจสอบ '+LB[k]);rec[k]=n}else rec[k]=v}if(s.img)rec.images=pImgs.slice();if(f.dataset.id)rec.id=+f.dataset.id;if(type==='stock'){rec.symbol=String(rec.symbol||'').trim().toUpperCase();if(!rec.symbol)return notify('กรุณากรอกตัวย่อหุ้น');if(!(rec.quantity>0))return notify('จำนวนหุ้นต้องมากกว่า 0');if(rec.type==='ขาย'){const h=heldQty(rec.symbol,rec.id);if(rec.quantity>h+1e-9)return notify('ขายได้ไม่เกินจำนวนที่ถืออยู่ ('+(+h.toFixed(4))+' หุ้น)')}}try{await save(s.t,rec);$('modal').innerHTML='';await load();notify('บันทึกข้อมูลเรียบร้อย')}catch(x){notify('บันทึกไม่สำเร็จ: '+x.message)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}else if(e.target.form&&e.target.form.id==='tf')tpv(e.target.form)});
+document.addEventListener('change',async e=>{if(e.target.id==='jd'){jd=e.target.value||today();render()}else if(e.target.id==='pf'){const i=e.target,fs=[...i.files];i.value='';for(const f of fs){if(pImgs.length>=6){notify('แนบได้สูงสุด 6 รูป');break}try{pImgs.push(await shrink(f))}catch(x){notify('เปิดรูปไม่ได้: '+f.name)}}thumbs()}else if(e.target.id==='sf'||e.target.id==='st'){const S=sp||(sp=preset('month'));let f=$('sf').value||S.from,t=$('st').value||S.to;if(f>t)[f,t]=[t,f];sp={...S,from:f,to:t,c:1};render()}else if(e.target.id==='imp'){const i=e.target,f=i.files[0];if(!f)return;if(!confirm('การกู้คืนจะแทนที่ข้อมูลในตารางที่อยู่ในไฟล์สำรอง ต้องการดำเนินการต่อหรือไม่?')){i.value='';return}try{await importDb(JSON.parse(await f.text()));await load();notify('นำเข้าข้อมูลเรียบร้อย')}catch(x){notify('นำเข้าไม่สำเร็จ: '+x.message)}i.value=''}});
+function swSet(li,on){li.classList.toggle('open',on);const b=li.querySelector('.swa button');if(b)b.tabIndex=on?0:-1}
+(()=>{const W=112;let s=null;
+document.addEventListener('pointerdown',e=>{document.querySelectorAll('.sw.open').forEach(x=>{if(!x.contains(e.target))swSet(x,false)});const i=e.target.closest&&e.target.closest('.swi');if(!i||e.target.closest('button'))return;const li=i.parentNode;s={i,li,x:e.clientX,y:e.clientY,o:li.classList.contains('open')?-W:0,d:0,id:e.pointerId,m:false}});
+document.addEventListener('pointermove',e=>{if(!s||e.pointerId!==s.id)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(!s.m){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dy)>Math.abs(dx)){s=null;return}s.m=true;s.i.style.transition='none';try{s.i.setPointerCapture(e.pointerId)}catch(_){}}s.d=Math.max(-W,Math.min(0,s.o+dx));s.i.style.transform='translateX('+s.d+'px)'});
+const end=e=>{if(!s||e.pointerId!==s.id)return;const t=s;s=null;if(!t.m)return;t.i.style.transition='';t.i.style.transform='';swSet(t.li,t.d<-W/2)};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.swc');if(!c)return;const li=c.closest('.sw');if(e.key==='Enter'||e.key==='ArrowLeft'){swSet(li,true);e.preventDefault()}else if(e.key==='ArrowRight'||e.key==='Escape')swSet(li,false)});
+})();
+(()=>{let lt=0,le=null;const go=el=>{if(el.dataset.dbl==='hist')return hist();const n=document.querySelector('.nav[data-p="'+el.dataset.go+'"]');if(n)n.click()};
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-go],[data-dbl]');if(!el)return;const t=Date.now();if(le===el&&t-lt<450){le=null;lt=0;go(el)}else{le=el;lt=t}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-go],[data-dbl]');if(el)go(el)});
+})();
+/* ===== v9 : ไอคอนทองสีทอง + ธีมดำเทาส้ม ===== */
+Object.assign(IC,{goldbars:`<path d='M8.6 4h6.8l1.4 6.5H7.2z'/><path d='M2.4 12.5h8l1.2 6.5H1.2z'/><path d='M13.6 12.5h8l1.2 6.5H12.4z'/>`,link:`<path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/>`,ext:`<path d='M15 3h6v6'/><path d='M10 14 21 3'/><path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/>`,refr:`<path d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/><path d='M8 16H3v5'/>`});
+Object.assign(PI,{'เทรดทองคำ':'goldbars','ข่าวและข้อมูลตลาด':'news'});
+/* ===== v10 : กราฟกระจก + ลิงก์หุ้น/ราคาอัตโนมัติ ===== */
+function shd(c,k){const m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return c;const n=parseInt(m[1],16),f=v=>Math.round(k>=0?v+(255-v)*k:v*(1+k)),r=f(n>>16),g=f(n>>8&255),b=f(n&255);return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const safeUrl=u=>{try{const x=new URL(String(u).trim());return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
+const SUF={BKK:'.BK',SET:'.BK',LON:'.L',LSE:'.L',TYO:'.T',TSE:'.T',HKG:'.HK',HKEX:'.HK',SGX:'.SI',ASX:'.AX',TSX:'.TO',FRA:'.F',EPA:'.PA',ETR:'.DE'};
+function parseTk(u){const l=safeUrl(u);if(!l)return '';const x=new URL(l),h=x.hostname,path=decodeURIComponent(x.pathname);let m,t='';
+if(/yahoo\./.test(h)&&(m=/\/quote\/([^\/?]+)/.exec(path)))t=m[1];
+else if(/(^|\.)g\.co$/.test(h)&&(m=/\/finance\/([^\/?]+)/.exec(path))){const[a,ex]=m[1].split(':');t=a+(SUF[(ex||'').toUpperCase()]||'')}
+else if(/google\./.test(h)&&(m=/\/(?:quote|finance\/quote)\/([^\/?]+)/.exec(path))){const[a,ex]=m[1].split(':');t=a+(SUF[(ex||'').toUpperCase()]||'')}
+else if(/tradingview\./.test(h)){let q=x.searchParams.get('symbol')||((m=/\/symbols\/([^\/?]+)/.exec(path))?m[1]:'');q=q.replace(/-/g,':');const parts=q.split(':'),ex=parts.length>1?parts[0]:'',a=parts[parts.length-1];if(/USDT?$/.test(a)&&a.length>4&&/BINANCE|COINBASE|BITSTAMP|KRAKEN|BYBIT|OKX/i.test(ex))t=a.replace(/USDT?$/,'')+'-USD';else t=a+(SUF[ex.toUpperCase()]||'')}
+return t.toUpperCase()}
+const fkGet=()=>{try{return localStorage.getItem('mih_fk')||''}catch(e){return ''}};
+async function fetchFh(tk){const k=fkGet();if(!k){FHE='ยังไม่ได้ใส่ Finnhub API Key (ช่องด้านบน) — ถ้าไม่มีคีย์ มักดึงราคาไม่ได้';return null}if(/[.:=]/.test(tk)||/-USD$/.test(tk)){FHE='Finnhub ฟรีรองรับเฉพาะหุ้นสหรัฐ';return null}try{const c=new AbortController(),id=setTimeout(()=>c.abort(),8000),r=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(tk)+'&token='+encodeURIComponent(k),{signal:c.signal,cache:'no-store'});clearTimeout(id);if(r.status===401||r.status===403){FHE='คีย์ Finnhub ไม่ถูกต้อง หรือหุ้นนี้ไม่รองรับในแพ็กเกจฟรี';return null}if(!r.ok){FHE='Finnhub ตอบกลับผิดพลาด ('+r.status+')';return null}const j=await r.json();if(+j.c>0)return{price:+j.c,cur:'USD',priceAt:Date.now()};FHE='Finnhub ไม่พบสัญลักษณ์ '+tk}catch(e){FHE='เชื่อมต่อ Finnhub ไม่ได้ (ตรวจอินเทอร์เน็ต)'}return null}
+let FHE='';
+async function fetchPx(tk){FHE='';const f=await fetchFh(tk);if(f)return f;return fetchYh(tk)}
+async function fetchYh(tk){const u=h=>'https://'+h+'/v8/finance/chart/'+encodeURIComponent(tk)+'?interval=1d&range=1d',a=u('query1.finance.yahoo.com'),b=u('query2.finance.yahoo.com');
+for(const t of [a,b,'https://corsproxy.io/?'+encodeURIComponent(a),'https://api.allorigins.win/raw?url='+encodeURIComponent(a)]){try{const c=new AbortController(),id=setTimeout(()=>c.abort(),8000),r=await fetch(t,{signal:c.signal,cache:'no-store'});clearTimeout(id);if(!r.ok)continue;const j=await r.json(),m=j&&j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta;if(m&&+m.regularMarketPrice>0)return{price:+m.regularMarketPrice,cur:m.currency||'USD',priceAt:Date.now()}}catch(e){}}return null}
+function pxLine(p,held){const m=META[String(p.sym).toUpperCase()];if(!m||!(+m.price>0)||!held)return '';const cur=m.cur||'USD';if(cur!=='USD')return `<small>ราคาล่าสุด ${(+m.price).toLocaleString()} ${esc(cur)}</small>`;const v=p.qty*m.price,u=v-p.cost,pc=p.cost?u/p.cost*100:0;return `<small>ราคาล่าสุด ${money(m.price)} · มูลค่า ${money(v)} <span class='${u>=0?'pos':'neg'}'>(${u>=0?'+':'−'}${Math.abs(pc).toFixed(2)}%)</span></small>`}
+function pxSheet(sym){const m=META[String(sym).toUpperCase()];if(!m||!(+m.price>0))return '';const t=m.priceAt?new Date(m.priceAt).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'';return `<p class="sub">ราคาล่าสุด ${(m.cur&&m.cur!=='USD')?(+m.price).toLocaleString()+' '+esc(m.cur):money(m.price)}${t?' · อัปเดต '+t:''}</p>`}
+function lkA(sym){const m=META[String(sym).toUpperCase()],l=m&&safeUrl(m.link);return l?`<a class="sec" href="${esc(l)}" target="_blank" rel="noopener noreferrer">${ic('ext',16)} ดูกราฟ</a>`:''}
+function lkEdit(sym){const k=String(sym).toUpperCase(),m=META[k]||{};LKS=k;document.querySelectorAll('.sw.open').forEach(x=>swSet(x,false));
+$('modal').innerHTML=`<div class="bk" data-a="close"><div class="mod sheet"><div class="row"><h3>ลิงก์และราคา ${esc(sym)}</h3><button type="button" class="ib" data-a="close2" aria-label="ปิด">${ic('x')}</button></div>
+<label class="fl">ลิงก์หน้าหุ้น (Yahoo Finance / Google Finance / TradingView ฯลฯ)<input id="lku" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://finance.yahoo.com/quote/${esc(k)}" value="${esc(m.link||'')}"></label>
+<label class="fl">สัญลักษณ์ที่ใช้ดึงราคา (ปกติเดาจากลิงก์ให้)<input id="lkt" autocapitalize="characters" autocorrect="off" placeholder="${esc(k)}" value="${esc(m.tk||k)}"></label>
+<label class="fl">ราคาปัจจุบัน USD (กรอกเองได้ถ้าดึงอัตโนมัติไม่ได้)<input id="lkp" type="number" step="any" inputmode="decimal" value="${m.price&&(!m.cur||m.cur==='USD')?m.price:''}"></label>
+<label class="fl">Finnhub API Key (ฟรี สมัครที่ finnhub.io · ใช้ดึงราคาหุ้นสหรัฐ แม่นยำกว่า)<input id="lkk" autocapitalize="off" autocorrect="off" placeholder="วางคีย์ที่นี่ (เก็บในเครื่องนี้เท่านั้น)" value="${esc(fkGet())}"></label><p class="sub" id="lks">กดบันทึกแล้วแอปจะดึงราคาให้ และอัปเดตซ้ำเมื่อเปิดแอป · ลิงก์ที่เก็บไว้ใช้กด "ดูกราฟ" เพื่อเปิดหน้าเว็บภายนอก</p>
+<div class="btns"><button type="button" class="pri" data-a="lksave">${ic('save')} บันทึก</button><button type="button" class="sec" data-a="lkfetch">${ic('refr',16)} ดึงราคาตอนนี้</button>${m.link?`<button type="button" class="sec dg" data-a="lkdel">${ic('trash',16)} ลบลิงก์</button>`:''}</div></div></div>`}
+async function lkApply(save){const k=LKS;if(!k)return;const l=$('lku').value.trim(),link=l?safeUrl(l):'';if(l&&!link)return notify('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://');const tk=($('lkt').value.trim()||parseTk(link)||k).toUpperCase(),pv=$('lkp').value,old=META[k]||{},o={...old,symbol:k,link,tk};
+if(pv!==''&&+pv>0&&+pv!==+old.price){o.price=+pv;o.cur='USD';o.priceAt=Date.now();o.man=1}
+try{const kv=($('lkk').value||'').trim();if(kv)localStorage.setItem('mih_fk',kv);else localStorage.removeItem('mih_fk')}catch(e){}
+const st=$('lks');if(/(^|\.)(share\.google|goo\.gl)$/.test(link?new URL(link).hostname:'')&&!parseTk(link)&&st)st.textContent='ลิงก์สั้นของ Google ไม่บอกชื่อหุ้น จึงใช้ "'+tk+'" ดึงราคา (แก้ช่องสัญลักษณ์ได้)';
+if(link||!save){if(st)st.textContent='กำลังดึงราคา '+tk+' ...';const r=await fetchPx(tk);if(r){Object.assign(o,r);delete o.man;if(st)st.textContent='ได้ราคา '+tk+' = '+r.price+' '+r.cur}else{notify(FHE||'ดึงราคาอัตโนมัติไม่ได้ · กรอกราคาเองได้');if(st)st.textContent=(FHE?FHE+' · ':'')+'ดึงราคาไม่ได้ ลองตรวจสัญลักษณ์ เช่น AAPL, PTT.BK, BTC-USD หรือกรอกราคาเอง'}}
+if(!save){if(o.priceAt&&o.price){const p=$('lkp');if(p&&(!o.cur||o.cur==='USD'))p.value=o.price}META[k]={...old,...o};return}
+if(!o.link&&!o.img&&!o.price){await db.stockMeta.delete(k)}else await db.stockMeta.put(o);$('modal').innerHTML='';LKS=null;await load();notify('บันทึกลิงก์/ราคาแล้ว')}
+async function refreshPx(force){if(PXB||!navigator.onLine)return;PXB=true;let ch=false;try{const held=new Set(stockCalc().P.filter(p=>p.qty>0).map(p=>p.sym.toUpperCase()));for(const m of D.stockMeta){if(!m.link||!held.has(m.symbol))continue;if(!force&&m.priceAt&&Date.now()-m.priceAt<6e5)continue;const r=await fetchPx(m.tk||parseTk(m.link)||m.symbol);if(r){await db.stockMeta.put({...m,...r,man:0});ch=true}}}finally{PXB=false}if(ch&&!document.querySelector('#modal .bk'))await load();return ch}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;try{
+if(a==='lkedit')lkEdit(b.dataset.s);
+else if(a==='lksave')await lkApply(true);
+else if(a==='lkfetch')await lkApply(false);
+else if(a==='lkdel'){if(confirm('ลบลิงก์ของหุ้นนี้?')){const o={...(META[LKS]||{})};delete o.link;delete o.tk;delete o.price;delete o.priceAt;delete o.cur;if(o.img)await db.stockMeta.put(o);else await db.stockMeta.delete(LKS);$('modal').innerHTML='';LKS=null;await load();notify('ลบลิงก์แล้ว')}}
+else if(a==='pxall'){notify('กำลังรีเฟรชราคา...');const c=await refreshPx(true);notify(c?'อัปเดตราคาแล้ว':'ไม่มีหุ้นที่ใส่ลิงก์ หรือดึงราคาไม่ได้')}
+}catch(x){notify('ทำรายการไม่สำเร็จ: '+x.message)}});
+document.addEventListener('input',e=>{if(e.target.id==='lku'){const t=$('lkt');if(t&&!t.dataset.m){const g=parseTk(e.target.value);if(g)t.value=g}}else if(e.target.id==='lkt')e.target.dataset.m=1});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPx(false)});
+
+/* ===== v14 : เชื่อมต่อ AI ภายนอกจริง (ใช้คีย์ของผู้ใช้เอง) ===== */
+const AIP={claude:{n:'Claude (Anthropic)',m:'claude-sonnet-5-5',u:'console.anthropic.com'},openai:{n:'ChatGPT (OpenAI)',m:'gpt-4o-mini',u:'platform.openai.com'},gemini:{n:'Gemini (Google)',m:'gemini-2.0-flash',u:'aistudio.google.com'}};
+let AIM=[],AIB=false;
+const aiGet=()=>{try{return JSON.parse(localStorage.getItem('mih_ai')||'{}')}catch(e){return {}}};
+const aiSet=o=>{try{localStorage.setItem('mih_ai',JSON.stringify(o))}catch(e){}};
+function aiView(){const c=aiGet(),pv=c.p||'claude',k=(c.k||{})[pv]||'',m=(c.m||{})[pv]||AIP[pv].m;
+return `<div class="panel"><h3>คุยกับ AI ในแอพ</h3><p class="sub">ใส่คีย์ API ของผู้ให้บริการที่ต้องการ (คีย์เก็บในเครื่องนี้เท่านั้น ไม่อยู่ในไฟล์สำรอง) · คีย์ API แยกจากบัญชีแชตปกติ ต้องสร้างเพิ่มและอาจมีค่าใช้จ่ายตามการใช้งาน</p>
+<label class="fl">ผู้ให้บริการ<select id="aip">${Object.entries(AIP).map(([v,x])=>`<option value="${v}"${v===pv?' selected':''}>${x.n}</option>`).join('')}</select></label>
+<label class="fl"><span id="aiu">API Key (ขอได้ที่ ${AIP[pv].u})</span><input id="aik" type="password" autocapitalize="off" autocorrect="off" placeholder="วางคีย์ที่นี่" value="${esc(k)}"></label>
+<label class="fl">ชื่อโมเดล (แก้ได้ถ้าโมเดลเดิมใช้ไม่ได้)<input id="aim" autocapitalize="off" autocorrect="off" value="${esc(m)}"></label>
+<label class="fl" style="flex-direction:row;align-items:center;gap:10px"><input id="aid" type="checkbox" style="width:auto"${c.d===0?'':' checked'}> แนบข้อมูลการเทรด/หุ้น/การเงินของฉันให้ AI อ่าน (ไม่รวมรูปภาพ)</label></div>
+<div class="panel"><h3>สนทนา</h3><div id="ailog" class="ailog">${AIM.length?AIM.map(aiMsg).join(''):'<p class="sub">ลองถามได้เลย หรือกดตัวอย่างด้านล่าง</p>'}</div>
+<div class="btns" style="margin:10px 0">${['วิเคราะห์ผลการเทรดทองคำของฉัน จุดแข็ง จุดอ่อน','สรุปพอร์ตหุ้นและความเสี่ยง','ดูพฤติกรรมการเทรดและวินัย พร้อมข้อแนะนำ'].map(t=>`<button type="button" class="sec sm" data-a="aiq" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+<textarea id="aiq" rows="3" placeholder="พิมพ์คำถามถึง AI..." style="width:100%"></textarea>
+<div class="btns" style="margin-top:10px"><button type="button" class="pri" data-a="aisend">${ic('ai')} ส่ง</button><button type="button" class="sec" data-a="aiclr">ล้างสนทนา</button><button type="button" class="sec" data-a="exp" data-n="investment-data-for-ai.json">ส่งออกไฟล์ JSON</button></div>
+<div class="warn" style="margin-top:12px">ข้อมูลที่แนบจะถูกส่งไปยังผู้ให้บริการที่เลือก คำตอบของ AI ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน</div></div>`}
+function aiMsg(m){return `<div class="aim ${m.r==='user'?'u':'a'}"><b>${m.r==='user'?'คุณ':'AI'}</b><div>${esc(m.t)}</div></div>`}
+async function aiData(){const d=await exportDb();delete d.stockMeta;const S=JSON.stringify(d,(k,v)=>/^(img|image|photo|pic|data)$/.test(k)&&typeof v==='string'&&v.length>200?undefined:v);return S.length>70000?S.slice(0,70000)+'...(ตัดบางส่วน)':S}
+async function aiCall(pv,key,model,sys,msgs){let r,j;
+if(pv==='claude'){r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:2000,system:sys,messages:msgs.map(m=>({role:m.r,content:m.t}))})});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return (j.content||[]).map(x=>x.text||'').join('')}
+if(pv==='openai'){r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:sys},...msgs.map(m=>({role:m.r,content:m.t}))]})});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j.choices[0].message.content}
+r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.r==='user'?'user':'model',parts:[{text:m.t}]}))})});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return (((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('')}
+function aiSave(){const c=aiGet(),pv=$('aip').value;c.p=pv;c.k=c.k||{};c.m=c.m||{};c.k[pv]=$('aik').value.trim();c.m[pv]=$('aim').value.trim();c.d=$('aid').checked?1:0;aiSet(c);return c}
+async function aiSend(t){if(AIB)return;const q=$('aiq');t=(t||q.value||'').trim();if(!t)return;const c=aiSave(),pv=c.p,key=c.k[pv],model=c.m[pv]||AIP[pv].m;if(!key)return notify('ยังไม่ได้ใส่ API Key');
+AIB=true;q.value='';AIM.push({r:'user',t});const lg=$('ailog');lg.innerHTML=AIM.map(aiMsg).join('')+'<div class="aim a"><b>AI</b><div>กำลังคิด...</div></div>';lg.scrollTop=lg.scrollHeight;
+try{let sys='คุณเป็นผู้ช่วยวิเคราะห์บันทึกการเทรดและการลงทุนส่วนตัว (ทองคำ หุ้น การเงิน) ตอบเป็นภาษาไทย กระชับ อ้างอิงตัวเลขจากข้อมูลที่ให้ ถ้าข้อมูลไม่พอให้บอกตรงๆ ไม่ใช่คำแนะนำการลงทุน';if(c.d!==0)sys+='\n\nข้อมูลของผู้ใช้ (JSON):\n'+await aiData();
+const a=await aiCall(pv,key,model,sys,AIM);AIM.push({r:'assistant',t:a||'(ไม่มีคำตอบ)'})}catch(e){AIM.pop();q.value=t;notify('ติดต่อ AI ไม่ได้: '+e.message);AIM.push({r:'assistant',t:'⚠️ ติดต่อ AI ไม่ได้: '+e.message+(/Failed to fetch|NetworkError|Load failed/i.test(e.message)?' (ตรวจอินเทอร์เน็ต/ตรวจคีย์ หรือผู้ให้บริการบล็อกการเรียกจากแอพ)':'')})}
+AIB=false;const l2=$('ailog');if(l2){l2.innerHTML=AIM.map(aiMsg).join('');l2.scrollTop=l2.scrollHeight}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='aisend')aiSend();else if(a==='aiq')aiSend(b.dataset.q);else if(a==='aiclr'){AIM=[];if($('ailog'))$('ailog').innerHTML='<p class="sub">ล้างแล้ว</p>'}});
+document.addEventListener('change',e=>{if(e.target.id==='aip'){const c=aiGet();c.p=e.target.value;aiSet(c);render()}else if(e.target.id==='aid'||e.target.id==='aik'||e.target.id==='aim'){if($('aip'))aiSave()}});
+document.addEventListener('input',e=>{if((e.target.id==='aik'||e.target.id==='aim')&&$('aip'))aiSave()});
+
+/* ===== v15 : ซิงก์/สำรองขึ้น GitHub (repo ส่วนตัว) ===== */
+const ghGet=()=>{try{return JSON.parse(localStorage.getItem('mih_gh')||'{}')}catch(e){return {}}};
+const ghSet=o=>{try{localStorage.setItem('mih_gh',JSON.stringify(o))}catch(e){}};
+const ghU=(c,f)=>'https://api.github.com/repos/'+c.r+'/contents/'+f.split('/').map(encodeURIComponent).join('/');
+const ghH=(c,acc)=>({Authorization:'Bearer '+c.t,Accept:acc||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+const ghF=c=>{const f=(c.f||'mih-data.json').trim().replace(/^\/+/,'');return[f,f.replace(/\.json$/,'')+'.images.json']};
+let GHB=false,GHT=null;
+async function ghErr(r){let m='';try{m=(await r.json()).message||''}catch(e){}return Error(r.status===401?'โทเคนไม่ถูกต้องหรือหมดอายุ':r.status===403?'โทเคนไม่มีสิทธิ์ Contents: Read and write หรือถูกจำกัดการเรียก ('+m+')':r.status===404?'ไม่พบ repo นี้ หรือโทเคนไม่มีสิทธิ์เข้าถึง repo นี้':r.status===409||r.status===422?'ข้อมูลบน GitHub เปลี่ยนไประหว่างส่ง ลองอีกครั้ง':('GitHub ตอบกลับผิดพลาด ('+r.status+') '+m))}
+async function ghChk(c){if(!c.r||!/^[\w.-]+\/[\w.-]+$/.test(c.r.trim()))throw Error('ชื่อ repo ต้องเป็นรูปแบบ ชื่อผู้ใช้/ชื่อrepo');if(!c.t)throw Error('ยังไม่ได้ใส่โทเคน');c.r=c.r.trim();const r=await fetch('https://api.github.com/repos/'+c.r,{headers:ghH(c),cache:'no-store'});if(!r.ok)throw await ghErr(r);const j=await r.json();if(!j.private)throw Error('repo นี้เป็นสาธารณะ (public) ข้อมูลการเงินจะเปิดให้ทุกคนเห็น กรุณาสร้างเป็น private');if(j.permissions&&j.permissions.push===false)throw Error('โทเคนไม่มีสิทธิ์เขียน repo นี้')}
+async function ghMeta(c,f){const r=await fetch(ghU(c,f),{headers:ghH(c),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw await ghErr(r);return (await r.json()).sha}
+const b64=t=>{const u=new TextEncoder().encode(t);let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b)};
+async function ghPut(c,f,text,sha,msg){const r=await fetch(ghU(c,f),{method:'PUT',headers:{...ghH(c),'content-type':'application/json'},body:JSON.stringify({message:msg,content:b64(text),...(sha?{sha}:{})})});if(!r.ok)throw await ghErr(r);return r.json()}
+async function ghRaw(c,f){const r=await fetch(ghU(c,f),{headers:ghH(c,'application/vnd.github.raw+json'),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw await ghErr(r);return r.json()}
+const hh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return t.length+'-'+h};
+function ghSplit(d){const m=JSON.parse(JSON.stringify(d)),im={v:1,meta:{},rows:{}};for(const t of T)(m[t]||[]).forEach(r=>{if(r&&Array.isArray(r.images)&&r.images.length){(im.rows[t]=im.rows[t]||{})[r.id]=r.images;r.images=[]}});(m.stockMeta||[]).forEach(x=>{if(x&&x.img){im.meta[x.symbol]=x.img;delete x.img}});return{m,im}}
+function ghJoin(m,im){if(im){for(const t of T)(m[t]||[]).forEach(r=>{const v=im.rows&&im.rows[t]&&im.rows[t][r.id];if(v)r.images=v});m.stockMeta=m.stockMeta||[];for(const[sy,i]of Object.entries(im.meta||{})){const x=m.stockMeta.find(y=>y.symbol===sy);if(x)x.img=i;else m.stockMeta.push({symbol:sy,img:i})}}return m}
+async function ghState(){const{m,im}=ghSplit(await exportDb());return{m,im,hm:hh(JSON.stringify({...m,exportedAt:0,stockMeta:(m.stockMeta||[]).map(x=>({symbol:x.symbol,link:x.link,tk:x.tk}))})),hi:hh(JSON.stringify(im))}}
+async function ghPush(auto){const c=ghGet();if(!c.r||!c.t||GHB)return;if(auto&&!navigator.onLine)return;GHB=true;try{await ghChk(c);const[f,fi]=ghF(c),{m,im,hm,hi}=await ghState();if(auto&&hm===c.hm&&hi===c.hi)return;const sm=await ghMeta(c,f);
+if((sm||null)!==(c.sm||null)){if(auto)throw Error('มีข้อมูลบน GitHub ที่เครื่องนี้ไม่รู้จัก (อาจแก้จากเครื่องอื่น) ซิงก์อัตโนมัติหยุดไว้ก่อน กด "ส่งขึ้น" หรือ "ดึง" ในหน้าตั้งค่าเพื่อเลือกเอง');if(!confirm('ข้อมูลบน GitHub ไม่ตรงกับที่เครื่องนี้เคยซิงก์ (อาจแก้จากเครื่องอื่น) เขียนทับด้วยข้อมูลเครื่องนี้ไหม?'))return}
+if(hi!==c.hi||!c.si){const si=await ghMeta(c,fi),x=await ghPut(c,fi,JSON.stringify(im),si,'update images');c.si=x.content.sha;c.hi=hi}
+const x=await ghPut(c,f,JSON.stringify(m),sm,'update data '+new Date().toISOString());c.sm=x.content.sha;c.hm=hm;c.at=Date.now();ghSet(c);ghStat('ส่งขึ้น GitHub สำเร็จ '+new Date().toLocaleTimeString('th-TH'));if(!auto)notify('ส่งข้อมูลขึ้น GitHub แล้ว')}
+catch(e){ghStat('ผิดพลาด: '+e.message);if(!auto||!ghPush.w){notify('GitHub: '+e.message)}ghPush.w=auto}finally{GHB=false}}
+async function ghPull(){const c=ghGet();if(GHB)return;GHB=true;try{await ghChk(c);const[f,fi]=ghF(c),sm=await ghMeta(c,f);if(!sm)throw Error('ยังไม่มีไฟล์ข้อมูลบน GitHub (ลอง "ส่งขึ้น" ก่อน)');if(!confirm('ดึงข้อมูลจาก GitHub มาแทนที่ข้อมูลในเครื่องนี้?\n(แนะนำให้กดสำรองข้อมูลเป็นไฟล์ก่อน)'))return;const m=await ghRaw(c,f),im=await ghRaw(c,fi);await importDb(ghJoin(m,im));await load();const st=await ghState();c.sm=sm;c.si=await ghMeta(c,fi)||undefined;c.hm=st.hm;c.hi=st.hi;c.at=Date.now();ghSet(c);ghStat('ดึงจาก GitHub สำเร็จ '+new Date().toLocaleTimeString('th-TH'));notify('ดึงข้อมูลจาก GitHub แล้ว')}catch(e){ghStat('ผิดพลาด: '+e.message);notify('GitHub: '+e.message)}finally{GHB=false}}
+function ghStat(t){const e=$('ghs');if(e)e.textContent=t}
+function ghPanel(){const c=ghGet(),at=c.at?new Date(c.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'ยังไม่เคยซิงก์';return `<div class="panel"><h3>สำรอง/ซิงก์ขึ้น GitHub (repo ส่วนตัว)</h3><p class="sub">เก็บข้อมูลเป็นไฟล์ JSON ใน repo private ของคุณเอง ฟรี · โทเคนและชื่อ repo เก็บในเครื่องนี้ ไม่อยู่ในไฟล์สำรอง</p>
+<label class="fl">Repo (ชื่อผู้ใช้/ชื่อrepo)<input id="ghr" autocapitalize="off" autocorrect="off" placeholder="myname/my-invest-data" value="${esc(c.r||'')}"></label>
+<label class="fl">โทเคน GitHub (Fine-grained, สิทธิ์ Contents: Read and write เฉพาะ repo นี้)<input id="ght" type="password" autocapitalize="off" autocorrect="off" placeholder="github_pat_..." value="${esc(c.t||'')}"></label>
+<label class="fl">ชื่อไฟล์<input id="ghf" autocapitalize="off" autocorrect="off" placeholder="mih-data.json" value="${esc(c.f||'')}"></label>
+<label class="fl" style="flex-direction:row;align-items:center;gap:10px"><input id="gha" type="checkbox" style="width:auto"${c.a?' checked':''}> ส่งขึ้น GitHub อัตโนมัติหลังมีการแก้ข้อมูล</label>
+<p class="sub" id="ghs">ซิงก์ล่าสุด: ${at}</p>
+<div class="btns"><button type="button" class="pri" data-a="ghpush">${ic('ul',16)} ส่งขึ้น GitHub</button><button type="button" class="sec" data-a="ghpull">${ic('dl',16)} ดึงจาก GitHub</button><button type="button" class="sec" data-a="ghtest">ทดสอบการเชื่อมต่อ</button></div>
+<div class="warn">ต้องใช้ repo แบบ private เท่านั้น แอพจะไม่ส่งข้อมูลถ้า repo เป็น public · โทเคนหมดอายุตามที่ตั้งไว้ ต้องสร้างใหม่แล้ววางอีกครั้ง</div></div>`}
+function ghSave(){const c=ghGet();c.r=($('ghr').value||'').trim();c.t=($('ght').value||'').trim();c.f=($('ghf').value||'').trim();c.a=$('gha').checked?1:0;ghSet(c);return c}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(!/^gh(push|pull|test)$/.test(a))return;try{const c=ghSave();if(a==='ghpush')await ghPush(false);else if(a==='ghpull')await ghPull();else{ghStat('กำลังทดสอบ...');await ghChk(c);ghStat('เชื่อมต่อสำเร็จ: repo เป็น private และมีสิทธิ์เขียน');notify('เชื่อมต่อ GitHub สำเร็จ')}}catch(x){ghStat('ผิดพลาด: '+x.message);notify('GitHub: '+x.message)}});
+document.addEventListener('input',e=>{if(/^gh[rtf]$/.test(e.target.id))ghSave()});
+document.addEventListener('change',e=>{if(e.target.id==='gha'){ghSave();if(e.target.checked)ghSched(2000)}});
+function ghSched(ms){const c=ghGet();if(!c.a||!c.r||!c.t)return;clearTimeout(GHT);GHT=setTimeout(()=>ghPush(true),ms||45000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ghGet().a)ghPush(true)});
+{const _ld=load;load=async function(){const x=await _ld.apply(this,arguments);ghSched();return x}}
+
+load().then(()=>refreshPx(false)).catch(x=>notify('โหลดข้อมูลไม่สำเร็จ: '+x.message));
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body>
+</html>
